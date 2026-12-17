@@ -25,7 +25,7 @@ export const DialogOverlay = forwardRef<
     <DialogPrimitive.Overlay
       ref={ref}
       className={cn(
-        "fixed inset-0 z-50 bg-black/55 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
+        "fixed inset-0 z-50 bg-[var(--journal-scrim)] data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
         className,
       )}
       {...props}
@@ -115,10 +115,14 @@ export function Dialog({
         if (!nextOpen) onClose();
       }}
     >
-      <DialogContent size={size} aria-label={title}>
-        <header className="flex items-start justify-between gap-3 border-b border-border px-5 py-4">
+      <DialogContent
+        size={size}
+        aria-label={title}
+        {...(!description && { "aria-describedby": undefined })}
+      >
+        <header className="flex items-center justify-between gap-3 border-b border-border px-5 py-3">
           <div className="min-w-0">
-            <DialogPrimitive.Title className="text-lg font-black text-foreground">
+            <DialogPrimitive.Title className="text-lg font-semibold tracking-tight text-foreground">
               {title}
             </DialogPrimitive.Title>
             {description ? (
@@ -133,9 +137,9 @@ export function Dialog({
             </IconButton>
           </DialogPrimitive.Close>
         </header>
-        <div className="flex-1 overflow-y-auto px-5 py-4">{children}</div>
+        <div className="min-h-0 flex-1 overflow-y-auto p-5">{children}</div>
         {footer ? (
-          <footer className="flex justify-end gap-2 border-t border-border px-5 py-4">
+          <footer className="flex justify-end gap-3 border-t border-border px-5 py-4">
             {footer}
           </footer>
         ) : null}

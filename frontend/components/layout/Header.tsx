@@ -2,7 +2,7 @@
 
 import {
   LayoutDashboard,
-  LogIn,
+  UserRound,
   LogOut,
   Menu,
   Search,
@@ -17,8 +17,9 @@ import { Button, LinkButton } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { API_BASE_URL, clearToken, getToken } from "@/lib/auth";
-import { cn, getAssetUrl } from "@/lib/utils";
-import type { Envelope, NavigationItem, SiteConfig } from "@/types/blog";
+import { BrandMark } from "@/components/layout/BrandMark";
+import { cn } from "@/lib/utils";
+import type { Envelope, NavigationItem } from "@/types/blog";
 
 const fallbackNavItems: NavigationItem[] = [
   {
@@ -119,53 +120,34 @@ type HeaderUser = {
   avatar?: string | null;
 };
 
-type RuntimeOptions = {
-  open_message?: boolean;
-};
-
 function isActivePath(pathname: string, href: string) {
   if (href === "/") return pathname === "/";
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-export function Header() {
+export function Header({
+  siteName,
+  logo,
+  navigation,
+  openMessage,
+}: {
+  siteName?: string;
+  logo?: string;
+  navigation: NavigationItem[];
+  openMessage: boolean;
+}) {
   const pathname = usePathname();
   const isHome = pathname === "/";
   const [open, setOpen] = useState(false);
-  const [navItems, setNavItems] = useState<NavigationItem[]>(fallbackNavItems);
-  const [siteConfig, setSiteConfig] = useState<SiteConfig>({
-    site_name: "技术札记",
-    site_subtitle: "Ops, DevOps, Python",
-  });
-  const [openMessage, setOpenMessage] = useState(true);
+  const navItems = navigation.length ? navigation : fallbackNavItems;
   const [user, setUser] = useState<HeaderUser | null>(null);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const desktopMenuRef = useRef<HTMLDivElement>(null);
 
-
   useEffect(() => {
-    fetch(`${API_BASE_URL}/site/navigation`, { cache: "no-store" })
-      .then((response) => response.json())
-      .then((body: Envelope<NavigationItem[]>) => {
-        if (Array.isArray(body.data) && body.data.length)
-          setNavItems(body.data);
-      })
-      .catch(() => setNavItems(fallbackNavItems));
-    fetch(`${API_BASE_URL}/site/config`, { cache: "no-store" })
-      .then((response) => response.json())
-      .then((body: Envelope<SiteConfig>) =>
-        setSiteConfig((value) => ({ ...value, ...(body.data ?? {}) })),
-      )
-      .catch(() => undefined);
-    fetch(`${API_BASE_URL}/site/runtime-options`, { cache: "no-store" })
-      .then((response) => response.json())
-      .then((body: Envelope<RuntimeOptions>) =>
-        setOpenMessage(body.data?.open_message !== false),
-      )
-      .catch(() => setOpenMessage(true));
-  }, []);
-
-  useEffect(() => {
+    setOpen(false);
+    setUserMenuOpen(false);
+    if (pathname.startsWith("/admin")) return;
     const token = getToken();
     if (!token) {
       setUser(null);
@@ -184,9 +166,7 @@ export function Header() {
     if (!userMenuOpen) return;
     function handleClick(event: MouseEvent) {
       const target = event.target as Node;
-      if (
-        !desktopMenuRef.current?.contains(target)
-      ) {
+      if (!desktopMenuRef.current?.contains(target)) {
         setUserMenuOpen(false);
       }
     }
@@ -212,23 +192,43 @@ export function Header() {
   function renderAccountButton(ref: MutableRefObject<HTMLDivElement | null>) {
     return user ? (
       <div ref={ref} className="relative">
-        <Button variant="ghost" onClick={() => setUserMenuOpen(value => !value)}
-          aria-label="打开用户菜单" aria-expanded={userMenuOpen}>
+        <Button
+          variant="ghost"
+          onClick={() => setUserMenuOpen((value) => !value)}
+          aria-label="打开用户菜单"
+          aria-expanded={userMenuOpen}
+        >
           <UserCircle aria-hidden="true" />
-          <span className="hidden max-w-24 truncate sm:inline">{user.nickname || user.username}</span>
+          <span className="hidden max-w-24 truncate sm:inline">
+            {user.nickname || user.username}
+          </span>
         </Button>
         {userMenuOpen && (
           <div className="theme-menu motion-surface min-w-36">
-            <LinkButton href="/admin" variant="ghost" onClick={() => setUserMenuOpen(false)}>
-              <LayoutDashboard aria-hidden="true" />进入后台
+            <LinkButton
+              href="/admin"
+              variant="ghost"
+              onClick={() => setUserMenuOpen(false)}
+            >
+              <LayoutDashboard aria-hidden="true" />
+              进入后台
             </LinkButton>
-            <Button variant="ghost" onClick={logout}><LogOut aria-hidden="true" />退出登录</Button>
+            <Button variant="ghost" onClick={logout}>
+              <LogOut aria-hidden="true" />
+              退出登录
+            </Button>
           </div>
         )}
       </div>
     ) : (
-      <LinkButton href="/admin/login" variant="ghost" aria-label="登录">
-        <LogIn aria-hidden="true" /><span className="hidden sm:inline">登录</span>
+      <LinkButton
+        href="/admin/login"
+        variant="ghost"
+        className="site-login"
+        aria-label="登录"
+      >
+        <UserRound aria-hidden="true" />
+        <span className="hidden sm:inline">登录</span>
       </LinkButton>
     );
   }
@@ -236,49 +236,83 @@ export function Header() {
   const visibleNavItems = navItems.filter(
     (item) => openMessage || item.href !== "/message",
   );
-  const navLogo = siteConfig.frontend_nav_logo_url || siteConfig.site_logo_url;
 
   return (
-    <header className={cn("site-header top-0 z-50 border-b backdrop-blur-xl", isHome ? "fixed site-header--hero" : "sticky border-border bg-muted text-foreground dark:border-[var(--border-soft)] dark:bg-[color-mix(in_srgb,var(--bg-soft)_88%,transparent)]")}>
-      <div className="site-header-grid">
-        <Link href="/" className="site-brand flex min-w-0 items-center gap-3 font-bold" aria-label={siteConfig.site_name || "首页"}>
-          <span className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-md bg-primary text-primary-foreground">
-            {navLogo ? <img src={getAssetUrl(navLogo)} alt="" className="h-full w-full object-contain" /> : "B"}
-          </span>
-          <span className="min-w-0 truncate leading-tight">
-            {siteConfig.site_name || "技术札记"}
-            <span className="block truncate text-xs font-medium text-muted-foreground">{siteConfig.site_subtitle || "Ops, DevOps, Python"}</span>
-          </span>
+    <header className={cn("site-header", isHome && "site-header--hero")}>
+      <div className="site-shell site-header-grid">
+        <Link href="/" className="site-brand" aria-label={siteName || "首页"}>
+          <BrandMark logo={logo} />
+          <span className="truncate">{siteName || "技术札记"}</span>
         </Link>
-        <nav aria-label="主导航" className="site-desktop-nav items-center justify-center gap-1">
+        <nav
+          aria-label="主导航"
+          className="site-desktop-nav items-center justify-center gap-1"
+        >
           {visibleNavItems.map(({ id, label, href, target }) => (
-            <Link key={id} href={href} target={target === "blank" ? "_blank" : undefined}
+            <Link
+              key={id}
+              href={href}
+              target={target === "blank" ? "_blank" : undefined}
               rel={target === "blank" ? "noopener noreferrer" : undefined}
               aria-current={isActivePath(pathname, href) ? "page" : undefined}
-              className={cn("site-nav-link", isActivePath(pathname, href) && "site-nav-link--active")}>
+              className={cn(
+                "site-nav-link",
+                isActivePath(pathname, href) && "site-nav-link--active",
+              )}
+            >
               {label}
             </Link>
           ))}
         </nav>
         <div className="site-header-actions flex items-center justify-end gap-1">
-          <LinkButton href="/search" variant="ghost" size="icon" aria-label="搜索"><Search aria-hidden="true" /></LinkButton>
-          {renderAccountButton(desktopMenuRef)}
+          <LinkButton
+            href="/search"
+            variant="ghost"
+            size="icon"
+            aria-label="搜索"
+          >
+            <Search aria-hidden="true" />
+          </LinkButton>
           <ThemeToggle compact />
-          <IconButton variant="ghost" className="site-menu-toggle" label={open ? "关闭导航" : "打开导航"}
-            aria-expanded={open} aria-controls="site-mobile-navigation" onClick={() => setOpen(value => !value)}>
+          {renderAccountButton(desktopMenuRef)}
+          <IconButton
+            variant="ghost"
+            className="site-menu-toggle"
+            label={open ? "关闭导航" : "打开导航"}
+            aria-expanded={open}
+            aria-controls="site-mobile-navigation"
+            onClick={() => setOpen((value) => !value)}
+          >
             {open ? <X aria-hidden="true" /> : <Menu aria-hidden="true" />}
           </IconButton>
         </div>
       </div>
-      <div id="site-mobile-navigation" className={cn("mobile-menu-shell site-mobile-navigation", open && "mobile-menu-shell--open")}
-        inert={!open}>
-        <nav aria-label="移动导航" className="border-t border-border bg-card py-3">
+      <div
+        id="site-mobile-navigation"
+        className={cn(
+          "mobile-menu-shell site-mobile-navigation",
+          open && "mobile-menu-shell--open",
+        )}
+        inert={!open}
+      >
+        <nav
+          aria-label="移动导航"
+          className="border-t border-border bg-card py-3"
+        >
           <div className="site-shell grid grid-cols-2 gap-2">
             {visibleNavItems.map(({ id, label, href, target }) => (
-              <Link key={id} href={href} target={target === "blank" ? "_blank" : undefined}
+              <Link
+                key={id}
+                href={href}
+                target={target === "blank" ? "_blank" : undefined}
                 rel={target === "blank" ? "noopener noreferrer" : undefined}
-                onClick={() => setOpen(false)} aria-current={isActivePath(pathname, href) ? "page" : undefined}
-                className={cn("site-nav-link", isActivePath(pathname, href) && "site-nav-link--active")}>
+                onClick={() => setOpen(false)}
+                aria-current={isActivePath(pathname, href) ? "page" : undefined}
+                className={cn(
+                  "site-nav-link",
+                  isActivePath(pathname, href) && "site-nav-link--active",
+                )}
+              >
                 {label}
               </Link>
             ))}

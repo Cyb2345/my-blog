@@ -21,7 +21,7 @@ const sizeClass = {
 };
 
 export const inputBaseClass =
-  "flex w-full rounded-md border border-input bg-background px-3 py-2 font-semibold text-foreground outline-none placeholder:text-muted-foreground focus:border-primary focus-visible:ring-4 focus-visible:ring-[var(--admin-focus-ring)] disabled:cursor-not-allowed disabled:opacity-60";
+  "flex w-full rounded-md border border-input bg-background px-3 py-2 font-normal text-foreground outline-none placeholder:text-muted-foreground focus:border-primary focus-visible:ring-4 focus-visible:ring-[var(--admin-focus-ring)] disabled:cursor-not-allowed disabled:opacity-60";
 
 export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
   { id, label, hint, error, className, controlSize = "md", required, ...props },

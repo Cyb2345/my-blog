@@ -1,51 +1,52 @@
-import { ExternalLink } from "lucide-react";
+import { ArrowUpRight, Globe } from "lucide-react";
 import Image from "next/image";
-
+import { JournalPage } from "@/components/blog/JournalPage";
+import { EmptyState } from "@/components/ui/empty-state";
 import { safeApiFetch } from "@/lib/api";
 import { fallbackLinks } from "@/lib/fallback";
+import { starterCover } from "@/lib/journal";
 import { getAssetUrl } from "@/lib/utils";
 import type { FriendLink } from "@/types/blog";
 
 export default async function LinksPage() {
   const links = await safeApiFetch<FriendLink[]>("/links", fallbackLinks);
-
   return (
-    <section className="mx-auto max-w-6xl px-4 py-10">
-      <p className="text-sm font-bold text-primary">Friends</p>
-      <h1 className="mt-2 text-3xl font-black text-foreground">友链</h1>
-      <div className="motion-list mt-7 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-        {links.map((link) => (
-          <a
-            key={link.id}
-            href={link.url}
-            target="_blank"
-            rel="noreferrer"
-            className="interactive-card group rounded-lg border border-border bg-card p-5 shadow-sm hover:shadow-soft"
-          >
-            <div className="flex items-center gap-4">
-              <Image
-                src={getAssetUrl(link.avatar)}
-                alt={link.name}
-                width={56}
-                height={56}
-                className="h-14 w-14 rounded-md object-cover"
-              />
+    <JournalPage kicker="Blogroll" title="友情链接">
+      {links.length ? (
+        <div className="grid gap-x-10 lg:grid-cols-2">
+          {links.map((link) => (
+            <a
+              className="journal-row"
+              key={link.id}
+              href={link.url}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {link.avatar && link.avatar !== starterCover ? (
+                <Image
+                  src={getAssetUrl(link.avatar)}
+                  alt=""
+                  unoptimized
+                  width={48}
+                  height={48}
+                  className="size-12 rounded-full object-cover"
+                />
+              ) : (
+                <Globe />
+              )}
               <div className="min-w-0">
-                <h2 className="flex items-center gap-2 text-lg font-black text-foreground group-hover:text-primary">
-                  {link.name}
-                  <ExternalLink className="h-4 w-4" aria-hidden="true" />
-                </h2>
-                <p className="truncate text-xs text-muted-foreground">
-                  {link.url}
+                <strong>{link.name}</strong>
+                <p className="mt-1 truncate text-sm text-muted-foreground">
+                  {link.description || link.url}
                 </p>
               </div>
-            </div>
-            <p className="mt-4 line-clamp-3 text-sm leading-6 text-muted-foreground">
-              {link.description}
-            </p>
-          </a>
-        ))}
-      </div>
-    </section>
+              <ArrowUpRight className="ml-auto" />
+            </a>
+          ))}
+        </div>
+      ) : (
+        <EmptyState title="暂无友链" />
+      )}
+    </JournalPage>
   );
 }

@@ -1,4 +1,5 @@
 import { clsx, type ClassValue } from "clsx";
+import { journalScenes, starterCover } from "@/lib/journal";
 import { twMerge } from "tailwind-merge";
 
 export function cn(...inputs: ClassValue[]) {
@@ -15,10 +16,11 @@ export function formatDate(value?: string | null) {
 }
 
 export function getAssetUrl(path?: string | null) {
-  if (!path) return "/images/blog-hero.png";
+  if (!path) return starterCover;
   if (path.startsWith("http")) return path;
   if (path.startsWith("/uploads")) {
-    const apiBase = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000/api/v1";
+    const apiBase =
+      process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000/api/v1";
     const origin = apiBase.replace(/\/api\/v1\/?$/, "");
     return `${origin}${path}`;
   }
@@ -37,4 +39,15 @@ export function normalizeSlug(value: FormDataEntryValue | null) {
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "")
     .replace(/-{2,}/g, "-");
+}
+
+const editorialCovers = journalScenes.slice(1);
+
+export function getPostCover(post: {
+  id: number;
+  cover_image?: string | null;
+}) {
+  return post.cover_image && post.cover_image !== starterCover
+    ? getAssetUrl(post.cover_image)
+    : editorialCovers[Math.abs(post.id - 1) % editorialCovers.length];
 }

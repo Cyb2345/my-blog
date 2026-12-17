@@ -21,7 +21,8 @@ export function MessageForm() {
     event.preventDefault();
     setStatus("loading");
     setMessage("");
-    const form = new FormData(event.currentTarget);
+    const element = event.currentTarget;
+    const form = new FormData(element);
     const payload = {
       nickname: form.get("nickname"),
       email: form.get("email"),
@@ -31,13 +32,13 @@ export function MessageForm() {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
-    });
-    if (response.ok) {
-      event.currentTarget.reset();
+    }).catch(() => null);
+    if (response?.ok) {
+      element.reset();
       setStatus("success");
       setMessage("留言已提交，审核通过后会显示在页面上。");
     } else {
-      const body = await response.json().catch(() => null);
+      const body = await response?.json().catch(() => null);
       setStatus("error");
       setMessage(body?.detail ?? "提交失败，请稍后再试。");
     }
@@ -45,7 +46,7 @@ export function MessageForm() {
 
   return (
     <Card className="motion-surface">
-      <CardContent>
+      <CardContent className="p-6">
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid gap-4 md:grid-cols-2">
             <Input label="昵称" name="nickname" required maxLength={64} />
@@ -66,6 +67,7 @@ export function MessageForm() {
             </Button>
             {message ? (
               <span
+                role="status"
                 className={
                   status === "error"
                     ? "motion-notice text-sm font-semibold text-destructive"

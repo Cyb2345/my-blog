@@ -1,21 +1,38 @@
 "use client";
 
+import { ArrowUp } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { IconButton } from "@/components/ui/icon-button";
 
-export function Footer() {
+export function Footer({
+  name,
+  subtitle,
+}: {
+  name?: string;
+  subtitle?: string;
+}) {
   const pathname = usePathname();
   if (pathname.startsWith("/admin")) return null;
-
   return (
-    <footer className="border-t border-border bg-card dark:border-[var(--border-soft)] dark:bg-[color-mix(in_srgb,var(--bg-soft)_72%,transparent)]">
-      <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-8 text-sm text-muted-foreground dark:text-[var(--text-muted)] md:flex-row md:items-center md:justify-between">
-        <p>© 2026 技术札记 · 记录运维、DevOps 与 Python 学习。</p>
-        <div className="flex flex-wrap gap-4">
-          <Link href="/about" className="hover:text-primary">
-            关于
-          </Link>
-        </div>
+    <footer className="site-shell flex flex-wrap items-center justify-between gap-5 border-t border-border py-8 text-sm text-muted-foreground">
+      <p>
+        © {new Date().getFullYear()} {name || "技术札记"}{" "}
+        <span className="ml-3 hidden sm:inline">
+          {subtitle || "Ops, DevOps, Python"}
+        </span>
+      </p>
+      <div className="flex items-center gap-5">
+        <Link href="/timeline">时间线</Link>
+        <Link href="/docs">知识库</Link>
+        <Link href="/about">关于</Link>
+        <IconButton
+          label="回到顶部"
+          className="rounded-full"
+          onClick={() => window.scrollTo({ top: 0 })}
+        >
+          <ArrowUp />
+        </IconButton>
       </div>
     </footer>
   );

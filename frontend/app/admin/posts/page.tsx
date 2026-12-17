@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import {
   Edit,
   EyeOff,
@@ -27,6 +28,7 @@ import { AdminPage } from "@/components/admin/AdminPage";
 import { AdminSearchForm } from "@/components/admin/AdminSearchForm";
 import { AdminTableToolbar } from "@/components/admin/AdminTableToolbar";
 import {
+  defaultTableSettings,
   type TableSettings,
   useTableSettings,
 } from "@/components/admin/DataTableToolbar";
@@ -44,7 +46,7 @@ import { Pagination } from "@/components/ui/pagination";
 import { Tag as UiTag } from "@/components/ui/tag";
 import { readAdminPageCache, writeAdminPageCache } from "@/lib/adminPageCache";
 import { adminRequest } from "@/lib/auth";
-import { cn, getAssetUrl } from "@/lib/utils";
+import { cn, getPostCover } from "@/lib/utils";
 import type { Category, Paginated, Post, Tag } from "@/types/blog";
 
 type PostQuery = {
@@ -74,9 +76,7 @@ type ColumnConfig = {
   align?: "left" | "center" | "right";
 };
 type ModalState =
-  | { mode: "create"; post?: null }
-  | { mode: "edit"; post: Post }
-  | null;
+  { mode: "create"; post?: null } | { mode: "edit"; post: Post } | null;
 type DeleteState = { ids: number[]; title?: string } | null;
 
 const emptyPage: Paginated<Post> = {
@@ -92,59 +92,59 @@ const postColumns: ColumnConfig[] = [
   {
     key: "cover",
     label: "封面",
-    defaultWidth: 150,
-    minWidth: 140,
+    defaultWidth: 124,
+    minWidth: 120,
     maxWidth: 180,
     align: "center",
   },
   {
     key: "title",
     label: "标题",
-    defaultWidth: 320,
-    minWidth: 220,
+    defaultWidth: 218,
+    minWidth: 165,
     maxWidth: 520,
     locked: true,
   },
   {
     key: "status",
     label: "状态",
-    defaultWidth: 100,
-    minWidth: 90,
+    defaultWidth: 90,
+    minWidth: 88,
     maxWidth: 140,
   },
   {
     key: "author",
     label: "作者",
-    defaultWidth: 120,
-    minWidth: 100,
+    defaultWidth: 84,
+    minWidth: 80,
     maxWidth: 200,
   },
   {
     key: "category",
     label: "分类",
-    defaultWidth: 140,
-    minWidth: 120,
+    defaultWidth: 96,
+    minWidth: 84,
     maxWidth: 240,
   },
   {
     key: "tags",
     label: "标签",
-    defaultWidth: 220,
-    minWidth: 160,
+    defaultWidth: 116,
+    minWidth: 96,
     maxWidth: 360,
   },
   {
     key: "viewCount",
     label: "阅读量",
-    defaultWidth: 110,
-    minWidth: 100,
+    defaultWidth: 85,
+    minWidth: 80,
     maxWidth: 160,
   },
   {
     key: "createdAt",
     label: "创建时间",
-    defaultWidth: 190,
-    minWidth: 160,
+    defaultWidth: 128,
+    minWidth: 110,
     maxWidth: 260,
   },
   {
@@ -169,10 +169,7 @@ const tableColumnOptions = postColumns.map(({ key, label, locked }) => ({
   locked,
 }));
 const defaultPostTableSettings: TableSettings = {
-  bordered: true,
-  striped: false,
-  headerBackground: true,
-  density: "default",
+  ...defaultTableSettings,
   visibleColumns: postColumns.map((column) => column.key),
 };
 const statusMap = {
@@ -223,22 +220,24 @@ function normalizeColumnWidths(
   );
 }
 
-function CoverThumb({ src, title }: { src?: string | null; title: string }) {
+function CoverThumb({ src, title }: { src: string; title: string }) {
   const [broken, setBroken] = useState(false);
-  const showImage = Boolean(src) && !broken;
 
   return (
-    <div className="mx-auto grid h-[70px] w-[120px] place-items-center overflow-hidden rounded-lg bg-[var(--color-bg-muted)] text-xs font-bold text-[var(--color-text-subtle)] ring-1 ring-[var(--color-border)]">
-      {showImage ? (
-        <img
-          src={getAssetUrl(src)}
+    <div className="mx-auto grid h-14 w-24 place-items-center overflow-hidden rounded-lg bg-[var(--color-bg-muted)] text-xs font-bold text-[var(--color-text-subtle)] ring-1 ring-[var(--color-border)]">
+      {!broken ? (
+        <Image
+          width={96}
+          height={56}
+          unoptimized
+          src={src}
           alt={`${title} 封面`}
-          className="block h-[70px] w-[120px] object-cover"
+          className="block h-14 w-24 object-cover"
           loading="lazy"
           onError={() => setBroken(true)}
         />
       ) : (
-        <span>{src ? "加载失败" : "暂无封面"}</span>
+        <span>加载失败</span>
       )}
     </div>
   );
@@ -586,16 +585,28 @@ export default function AdminPostsPage() {
           title: header,
           width: columnWidths[column.key],
           align: column.align,
-          headerClassName: "relative select-none",
+          headerClassName:
+            column.key === "actions" ? "select-none" : "relative select-none",
+          sticky: column.key === "actions" ? ("right" as const) : undefined,
           hidden: !visibleColumns[column.key],
           render: (post: Post) => {
             if (column.key === "cover")
-              return <CoverThumb src={post.cover_image} title={post.title} />;
+              return (
+                <CoverThumb
+                  key={post.cover_image}
+                  src={getPostCover(post)}
+                  title={post.title}
+                />
+              );
             if (column.key === "title")
               return (
-                <span className="font-bold text-[var(--admin-primary)]">
+                <Button
+                  variant="link"
+                  className="h-auto min-h-0 whitespace-normal p-0 text-left leading-6 [overflow-wrap:anywhere]"
+                  onClick={() => setModal({ mode: "edit", post })}
+                >
                   {post.title}
-                </span>
+                </Button>
               );
             if (column.key === "status")
               return <StatusTag status={post.status} map={statusMap} />;
@@ -778,7 +789,7 @@ export default function AdminPostsPage() {
             <div className="flex flex-wrap gap-2">
               <Button
                 type="button"
-                variant="outline"
+                variant="primary"
                 onClick={() => setModal({ mode: "create" })}
               >
                 <Plus className="h-4 w-4" aria-hidden="true" />

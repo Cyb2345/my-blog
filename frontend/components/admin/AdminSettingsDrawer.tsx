@@ -7,7 +7,9 @@ import {
   type AdminLayoutSettings,
   useAdminLayout,
 } from "@/components/admin/AdminLayoutContext";
+import { Button } from "@/components/ui/button";
 import { CustomSelect } from "@/components/admin/CustomSelect";
+import { SwitchControl } from "@/components/ui/switch";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
@@ -21,7 +23,7 @@ function SettingSection({
 }) {
   return (
     <section className="border-t border-border py-5 first:border-t-0 first:pt-0">
-      <h3 className="mb-3 text-sm font-black text-foreground">{title}</h3>
+      <h3 className="mb-3 text-sm font-semibold text-foreground">{title}</h3>
       {children}
     </section>
   );
@@ -37,22 +39,13 @@ function SettingToggle({
   onChange: (checked: boolean) => void;
 }) {
   return (
-    <label className="flex min-h-10 cursor-pointer items-center justify-between gap-4 py-1 text-sm font-bold text-muted-foreground">
+    <label className="flex min-h-10 cursor-pointer items-center justify-between gap-4 py-1 text-sm font-medium text-foreground">
       <span>{label}</span>
-      <input
-        type="checkbox"
-        className="peer sr-only"
+      <SwitchControl
+        aria-label={label}
         checked={checked}
-        onChange={(event) => onChange(event.target.checked)}
+        onCheckedChange={onChange}
       />
-      <span className="relative h-6 w-11 shrink-0 rounded-full bg-muted transition-colors peer-checked:bg-primary">
-        <span
-          className={cn(
-            "absolute top-1 h-4 w-4 rounded-full bg-background shadow-sm transition-transform",
-            checked ? "translate-x-6" : "translate-x-1",
-          )}
-        />
-      </span>
     </label>
   );
 }
@@ -69,20 +62,21 @@ function SegmentedSetting<Value extends string>({
   return (
     <div className="grid grid-cols-2 gap-2 rounded-md bg-muted p-1">
       {options.map((option) => (
-        <button
+        <Button
+          variant="ghost"
           key={option.value}
           type="button"
           onClick={() => onChange(option.value)}
           aria-pressed={value === option.value}
           className={cn(
-            "min-h-9 rounded-md px-3 text-sm font-black",
+            "min-h-9 rounded-md px-3 text-sm font-semibold",
             value === option.value
               ? "bg-background text-primary shadow-sm ring-1 ring-border"
               : "text-muted-foreground hover:bg-accent hover:text-accent-foreground",
           )}
         >
           {option.label}
-        </button>
+        </Button>
       ))}
     </div>
   );
@@ -106,8 +100,17 @@ export function AdminSettingsDrawer({
   }
 
   return (
-    <Sheet open={open} onOpenChange={(nextOpen) => { if (!nextOpen) onClose(); }}>
-      <SheetContent side="right" aria-describedby={undefined} className="gap-0 w-[min(380px,calc(100vw-1rem))]">
+    <Sheet
+      open={open}
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen) onClose();
+      }}
+    >
+      <SheetContent
+        side="right"
+        aria-describedby={undefined}
+        className="gap-0 w-[min(380px,calc(100vw-1rem))]"
+      >
         <div className="flex h-16 items-center justify-between border-b border-border px-5">
           <div className="flex items-center gap-2">
             <Settings2
@@ -116,7 +119,6 @@ export function AdminSettingsDrawer({
             />
             <SheetTitle className="text-base">{t("设置中心")}</SheetTitle>
           </div>
-
         </div>
 
         <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5">
@@ -128,26 +130,28 @@ export function AdminSettingsDrawer({
           </SettingSection>
 
           <SettingSection title={t("系统主题色")}>
-            <div className="flex flex-wrap gap-3">
+            <div className="flex flex-wrap justify-between gap-1">
               {adminPrimaryColors.map((color) => {
                 const active = settings.primaryColor === color.value;
                 return (
-                  <button
+                  <Button
+                    variant="ghost"
                     key={color.value}
                     type="button"
                     onClick={() => update("primaryColor", color.value)}
-                    className="relative grid h-9 w-9 place-items-center rounded-full ring-offset-2 ring-offset-background transition-transform hover:scale-110"
+                    aria-pressed={active}
+                    className="relative grid min-h-8 h-8 w-8 p-0 place-items-center rounded-full ring-offset-2 ring-offset-background transition-transform hover:scale-110"
                     style={{ backgroundColor: color.value }}
                     aria-label={color.label}
                     title={color.label}
                   >
                     {active ? (
                       <Check
-                        className="h-4 w-4 text-white"
+                        className="h-4 w-4 text-[var(--color-on-image)]"
                         aria-hidden="true"
                       />
                     ) : null}
-                  </button>
+                  </Button>
                 );
               })}
             </div>

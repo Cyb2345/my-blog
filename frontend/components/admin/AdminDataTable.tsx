@@ -94,7 +94,7 @@ export function AdminDataTable<Row>({
   return (
     <section
       className={cn(
-        "overflow-hidden rounded-md border border-border bg-card text-card-foreground shadow-none",
+        "workspace-panel min-w-0 rounded-lg border border-border bg-card text-card-foreground shadow-none",
         className,
       )}
       aria-busy={loading}
@@ -104,7 +104,7 @@ export function AdminDataTable<Row>({
           {toolbar}
         </div>
       ) : null}
-      <div className="overflow-x-auto">
+      <div className="workspace-table-scroll overflow-x-auto">
         <table
           className={cn(
             "admin-table w-full table-fixed border-collapse text-sm",
@@ -127,7 +127,7 @@ export function AdminDataTable<Row>({
           <thead
             className={cn(
               "text-left text-muted-foreground",
-              mergedSettings.headerBackground && "bg-muted/60",
+              mergedSettings.headerBackground && "bg-muted",
             )}
           >
             <tr>
@@ -147,7 +147,11 @@ export function AdminDataTable<Row>({
                   key={column.key}
                   className={cn(
                     cellClass,
-                    column.sticky === "right" && "sticky right-0 z-10 bg-muted",
+                    column.sticky === "right" && "sticky right-0 z-10",
+                    column.sticky === "right" &&
+                      (mergedSettings.headerBackground
+                        ? "bg-muted"
+                        : "bg-card"),
                     column.align === "center" && "text-center",
                     column.align === "right" && "text-right",
                     column.headerClassName,
@@ -171,6 +175,7 @@ export function AdminDataTable<Row>({
               return (
                 <tr
                   key={key}
+                  data-selected={selectedRowKeys?.has(key)}
                   className={cn(
                     "border-t border-border transition-colors hover:bg-[var(--admin-table-hover)]",
                     mergedSettings.striped &&

@@ -14,6 +14,7 @@ import { AdminSearchForm } from "@/components/admin/AdminSearchForm";
 import { AdminTableToolbar } from "@/components/admin/AdminTableToolbar";
 import { CustomSelect } from "@/components/admin/CustomSelect";
 import {
+  defaultTableSettings,
   type TableSettings,
   useTableSettings,
 } from "@/components/admin/DataTableToolbar";
@@ -57,10 +58,8 @@ const linkColumnOptions = [
   { key: "actions", label: "操作", locked: true },
 ];
 const defaultSettings: TableSettings = {
-  bordered: true,
+  ...defaultTableSettings,
   striped: true,
-  headerBackground: true,
-  density: "default",
   visibleColumns: linkColumnOptions.map((column) => column.key),
 };
 const linkStatusMap = {

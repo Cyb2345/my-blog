@@ -4,11 +4,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 type AdminTableActionVariant =
-  | "edit"
-  | "delete"
-  | "warning"
-  | "success"
-  | "neutral";
+  "edit" | "delete" | "warning" | "success" | "neutral";
 
 type AdminTableActionButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   variant?: AdminTableActionVariant;
@@ -55,7 +51,7 @@ export function AdminTableActionButton({
       type={type}
       className={cn(
         buttonVariants({ variant: "ghost", size: "icon" }),
-        "h-9 w-9 rounded-md ring-1 disabled:cursor-not-allowed disabled:opacity-55 disabled:hover:translate-y-0",
+        "h-8 w-8 rounded-md disabled:cursor-not-allowed disabled:opacity-55 disabled:hover:translate-y-0",
         variants[variant],
         className,
       )}

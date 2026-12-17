@@ -12,7 +12,7 @@ import type {
 import { cn } from "@/lib/utils";
 
 export const buttonVariants = cva(
-  "interactive inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-semibold outline-none transition-[background-color,border-color,box-shadow,color,opacity,transform] duration-[var(--motion-fast)] ease-[var(--ease-out)] focus-visible:ring-4 focus-visible:ring-[var(--admin-focus-ring)] disabled:pointer-events-none disabled:opacity-60 disabled:hover:translate-y-0 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
+  "interactive inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-semibold outline-none transition-[background-color,border-color,box-shadow,color,opacity,transform] [transition-duration:var(--motion-fast)] [transition-timing-function:var(--ease-out)] focus-visible:ring-4 focus-visible:ring-[var(--admin-focus-ring)] disabled:pointer-events-none disabled:opacity-60 disabled:hover:translate-y-0 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
   {
     variants: {
       variant: {
@@ -32,7 +32,8 @@ export const buttonVariants = cva(
           "border border-input bg-background text-foreground hover:border-primary hover:text-primary",
         text: "bg-transparent text-primary shadow-none hover:bg-accent hover:text-accent-foreground",
         link: "bg-transparent p-0 text-primary underline-offset-4 shadow-none hover:underline",
-        inverse: "bg-background text-foreground shadow-sm hover:bg-secondary",
+        inverse:
+          "bg-[var(--color-on-image)] text-[var(--journal-ink)] shadow-sm hover:opacity-90",
         glass:
           "border border-[color-mix(in_srgb,var(--color-on-image)_40%,transparent)] bg-[var(--color-image-glass)] text-[var(--color-on-image)] shadow-sm backdrop-blur-md hover:bg-[color-mix(in_srgb,var(--color-image-glass)_85%,black)]",
       },

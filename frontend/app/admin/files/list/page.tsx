@@ -20,6 +20,7 @@ import { AdminPage } from "@/components/admin/AdminPage";
 import { AdminSearchForm } from "@/components/admin/AdminSearchForm";
 import { AdminTableToolbar } from "@/components/admin/AdminTableToolbar";
 import {
+  defaultTableSettings,
   type TableSettings,
   useTableSettings,
 } from "@/components/admin/DataTableToolbar";
@@ -72,10 +73,8 @@ const fileListColumnOptions = [
   { key: "actions", label: "操作", locked: true },
 ];
 const defaultSettings: TableSettings = {
-  bordered: true,
+  ...defaultTableSettings,
   striped: true,
-  headerBackground: true,
-  density: "default",
   visibleColumns: fileListColumnOptions.map((column) => column.key),
 };
 

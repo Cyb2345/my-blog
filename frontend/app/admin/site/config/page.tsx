@@ -1,15 +1,6 @@
 "use client";
 
-import {
-  Copy,
-  Edit,
-  EyeOff,
-  Eye,
-  Image,
-  Plus,
-  Trash2,
-  Upload,
-} from "lucide-react";
+import { Copy, Edit, EyeOff, Eye, Plus, Trash2, Upload } from "lucide-react";
 import { FormEvent, useEffect, useMemo, useState } from "react";
 
 import {
@@ -34,16 +25,12 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { adminRequest, adminUpload } from "@/lib/auth";
-import { cn, getAssetUrl } from "@/lib/utils";
+import { heroCopy, starterCover, journalScenes } from "@/lib/journal";
+import { getAssetUrl } from "@/lib/utils";
 import type { MediaAsset, NavigationItem, SiteConfig } from "@/types/blog";
 
 type ConfigFieldType =
-  | "text"
-  | "textarea"
-  | "url"
-  | "select"
-  | "switch"
-  | "image";
+  "text" | "textarea" | "url" | "select" | "switch" | "image";
 export type ConfigGroupKey =
   | "basic"
   | "brand"
@@ -296,7 +283,7 @@ const configItems: ConfigItem[] = [
     description: "当没有可用背景资源时首页使用的兜底图片地址。",
     type: "url",
     group: "homeBackground",
-    placeholder: "/images/blog-hero.png",
+    placeholder: "留空使用内置插画",
   },
   {
     key: "hero_image_display",
@@ -511,6 +498,8 @@ export function SiteConfigManager({
   }, []);
 
   function getConfigValue(key: string) {
+    if (key === "hero_title" || key === "hero_description")
+      return heroCopy(config)[key];
     return config[key] ?? "";
   }
 
@@ -891,6 +880,8 @@ export function SiteConfigManager({
 
   function renderValue(item: ConfigItem) {
     const value = getConfigValue(item.key);
+    if (item.key === "hero_image" && (!value || value === starterCover))
+      return "内置插画 · " + journalScenes.length + " 幅";
     if (item.type === "switch") return value === "true" ? "开启" : "关闭";
     if (item.type === "select")
       return (
@@ -964,29 +955,22 @@ export function SiteConfigManager({
         </p>
       ) : null}
       {notice ? (
-        <p className="notice-pop mb-4 rounded-md bg-[color-mix(in_srgb,var(--color-success)_14%,transparent)]0/10 px-3 py-2 text-sm font-bold text-[var(--color-success)] dark:text-[var(--color-success)]">
+        <p className="notice-pop mb-4 rounded-md bg-[color-mix(in_srgb,var(--color-success)_14%,transparent)] px-3 py-2 text-sm font-bold text-[var(--color-success)] dark:text-[var(--color-success)]">
           {notice}
         </p>
       ) : null}
 
-      <div className="mb-4 overflow-x-auto">
-        <div className="flex min-w-max gap-2 rounded-lg border border-border bg-card p-2 shadow-sm">
-          {visibleTabs.map((group) => (
-            <button
-              key={group.key}
-              type="button"
-              onClick={() => setActiveGroup(group.key)}
-              className={cn(
-                "interactive rounded-md px-4 py-2 text-sm font-black transition-colors duration-150",
-                activeGroup === group.key
-                  ? "bg-primary text-primary-foreground"
-                  : "text-muted-foreground hover:bg-accent hover:text-accent-foreground",
-              )}
-            >
-              {group.label}
-            </button>
-          ))}
-        </div>
+      <div className="flex gap-2 overflow-x-auto">
+        {visibleTabs.map((group) => (
+          <Button
+            key={group.key}
+            variant={activeGroup === group.key ? "primary" : "outline"}
+            aria-pressed={activeGroup === group.key}
+            onClick={() => setActiveGroup(group.key)}
+          >
+            {group.label}
+          </Button>
+        ))}
       </div>
 
       {loading ? (

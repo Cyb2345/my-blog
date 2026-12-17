@@ -1,25 +1,56 @@
 :root {
+  --journal-scrim: rgba(10, 15, 35, 0.55);
+  --journal-sun: #ff996f;
+  --journal-ink: #101936;
+  --journal-wash: linear-gradient(
+    90deg,
+    rgba(9, 16, 40, 0.8),
+    rgba(9, 16, 40, 0.38) 48%,
+    transparent
+  );
+  --journal-shade: linear-gradient(
+    90deg,
+    rgba(9, 16, 40, 0.38),
+    transparent 67%
+  );
+  --journal-fade: linear-gradient(0deg, rgba(9, 16, 40, 0.5), transparent 23%);
+  --journal-compact-wash:
+    linear-gradient(90deg, rgba(8, 17, 41, 0.78), rgba(8, 17, 41, 0.18)),
+    linear-gradient(0deg, rgba(8, 17, 41, 0.46), transparent);
+  --workspace-shade: linear-gradient(
+    90deg,
+    rgba(10, 17, 40, 0.6),
+    transparent 76%
+  );
+  --journal-width: 90rem;
+  --journal-gutter: clamp(1.25rem, 5.8vw, 7rem);
+  --journal-header: 4.5rem;
+  --journal-gap: clamp(1.25rem, 2vw, 2rem);
+  --journal-section: clamp(2.75rem, 5vw, 5rem);
+  --journal-display: clamp(2.25rem, 4vw, 4rem);
+  --journal-heading: clamp(1.5rem, 2.1vw, 2.125rem);
+  --workspace-bg: #f4f5fa;
   --color-on-image: #ffffff;
-  --color-header-overlay: rgba(0, 0, 0, 0.25);
-  --color-image-glass: rgba(0, 0, 0, 0.35);
-  --color-primary: #44708f;
-  --color-primary-hover: #365f7b;
-  --color-success: #5a7f68;
-  --color-warning: #e7b95f;
-  --color-danger: #c7775b;
-  --color-info: #4f7cff;
+  --color-header-overlay: rgba(12, 19, 40, 0.56);
+  --color-image-glass: rgba(18, 25, 48, 0.36);
+  --color-primary: #4354c8;
+  --color-primary-hover: #3343aa;
+  --color-success: #087a64;
+  --color-warning: #ae6406;
+  --color-danger: #c84052;
+  --color-info: #4354c8;
 
-  --color-bg: #fffaf3;
-  --color-bg-muted: #f7f0e8;
+  --color-bg: #fafaf9;
+  --color-bg-muted: #f1f2f5;
   --color-surface: #ffffff;
-  --color-surface-muted: #f3f6f3;
-  --color-surface-hover: #f7fbf8;
+  --color-surface-muted: #e9ecf3;
+  --color-surface-hover: #f4f5f9;
   --color-border: rgba(31, 41, 51, 0.12);
   --color-border-strong: rgba(31, 41, 51, 0.2);
 
-  --color-text: #1f2933;
+  --color-text: #181b27;
   --color-text-muted: rgba(31, 41, 51, 0.72);
-  --color-text-subtle: #666b70;
+  --color-text-subtle: #666a78;
   --color-text-inverse: #ffffff;
 
   --font-size-xs: 0.75rem;
@@ -47,32 +78,33 @@
   --radius-xl: 1rem;
   --radius-full: 999px;
 
-  --shadow-card: 0 12px 32px rgba(31, 41, 51, 0.1);
+  --shadow-card: 0 5px 22px rgba(27, 37, 72, 0.055);
   --shadow-popover: 0 18px 45px rgba(31, 41, 51, 0.14);
   --shadow-dialog: 0 24px 70px rgba(10, 10, 12, 0.28);
 }
 
 :root.dark,
 .dark {
-  --color-primary: #4f7cff;
-  --color-primary-hover: #6c92ff;
-  --color-success: #6fd34f;
+  --workspace-bg: var(--color-bg);
+  --color-primary: #91a1ff;
+  --color-primary-hover: #afbbff;
+  --color-success: #46dabe;
   --color-warning: #f2a93b;
   --color-danger: #ff5d6c;
   --color-info: #79c0ff;
 
-  --color-bg: #0b0b0c;
-  --color-bg-muted: #111113;
-  --color-surface: #161618;
-  --color-surface-muted: #26272f;
-  --color-surface-hover: #222326;
-  --color-border: #333438;
-  --color-border-strong: #42444b;
+  --color-bg: #101119;
+  --color-bg-muted: #1f212e;
+  --color-surface: #191b26;
+  --color-surface-muted: #282b39;
+  --color-surface-hover: #242633;
+  --color-border: #303342;
+  --color-border-strong: #45495d;
 
   --color-text: #f4f4f5;
   --color-text-muted: #c7c8ce;
-  --color-text-subtle: #8f929c;
-  --color-text-inverse: #0b0b0c;
+  --color-text-subtle: #a1a6bb;
+  --color-text-inverse: #101119;
 
   --shadow-card: 0 18px 45px rgba(0, 0, 0, 0.3);
   --shadow-popover: 0 18px 45px rgba(0, 0, 0, 0.38);

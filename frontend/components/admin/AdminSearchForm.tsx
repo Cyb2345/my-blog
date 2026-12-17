@@ -33,13 +33,13 @@ export function AdminSearchForm({
     <form
       onSubmit={onSubmit}
       className={cn(
-        "rounded-md border border-border bg-card px-4 py-4 text-card-foreground shadow-none",
+        "workspace-panel min-w-0 rounded-lg border border-border bg-card p-4 text-card-foreground shadow-none",
         className,
       )}
     >
       <div
         className={cn(
-          "grid items-end gap-x-4 gap-y-3 sm:grid-cols-2 xl:grid-cols-[repeat(3,minmax(220px,1fr))_auto]",
+          "grid items-end gap-x-4 gap-y-3 sm:grid-cols-2 xl:grid-cols-[repeat(3,minmax(0,1fr))_auto]",
           contentClassName,
         )}
       >

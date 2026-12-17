@@ -4,6 +4,10 @@ import { Check, ChevronDown, X } from "lucide-react";
 import type { ReactNode } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
+import { Button } from "@/components/ui/button";
+import { IconButton } from "@/components/ui/icon-button";
+import { Input } from "@/components/ui/input";
+import { Popover } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 import type { Category, Tag } from "@/types/blog";
 
@@ -45,16 +49,12 @@ function DropdownPanel({
   children: ReactNode;
 }) {
   return (
-    <div
-      className={cn(
-        "absolute left-0 right-0 top-[calc(100%+0.5rem)] z-[80] max-h-72 origin-top overflow-auto rounded-md border border-border bg-popover p-1 text-popover-foreground shadow-md transition-[opacity,transform] duration-150 motion-reduce:transition-none",
-        open
-          ? "pointer-events-auto translate-y-0 scale-100 opacity-100"
-          : "pointer-events-none -translate-y-1 scale-[0.98] opacity-0",
-      )}
+    <Popover
+      open={open}
+      className="inset-x-0 top-[calc(100%+0.5rem)] z-[80] max-h-72 min-w-0 origin-top overflow-auto p-1"
     >
       {children}
-    </div>
+    </Popover>
   );
 }
 
@@ -68,21 +68,20 @@ function OptionButton({
   onClick: () => void;
 }) {
   return (
-    <button
-      type="button"
+    <Button
+      variant="ghost"
+      aria-pressed={active}
       onClick={onClick}
       className={cn(
-        "flex min-h-9 w-full items-center justify-between gap-3 rounded-sm px-3 py-2 text-left text-sm font-medium transition-colors duration-150 hover:bg-accent hover:text-accent-foreground",
-        active
-          ? "bg-accent text-accent-foreground"
-          : "text-muted-foreground",
+        "min-h-9 w-full justify-between gap-3 px-3 text-left font-medium",
+        active ? "bg-accent text-accent-foreground" : "text-muted-foreground",
       )}
     >
       <span className="truncate">{children}</span>
       {active ? (
         <Check className="h-4 w-4 shrink-0" aria-hidden="true" />
       ) : null}
-    </button>
+    </Button>
   );
 }
 
@@ -255,9 +254,7 @@ export function PostTagMultiSelect({
               ) : null}
             </>
           ) : (
-            <span className="text-muted-foreground">
-              {placeholder}
-            </span>
+            <span className="text-muted-foreground">{placeholder}</span>
           )}
         </span>
         <ChevronDown
@@ -379,41 +376,33 @@ export function PostTagEditorSelect({
             暂未选择标签
           </span>
         )}
-        <button
-          type="button"
-          onClick={() => setOpen((current) => !current)}
-          className={cn(
-            "ml-auto inline-flex h-8 shrink-0 items-center rounded-md px-3 text-sm font-semibold ring-1 transition-[background-color,color,box-shadow] duration-150",
-            open
-              ? "bg-primary text-primary-foreground ring-primary"
-              : "bg-accent text-accent-foreground ring-border hover:ring-primary/50",
-          )}
+        <Button
+          size="sm"
+          variant={open ? "primary" : "secondary"}
+          aria-expanded={open}
+          onClick={() => setOpen((value) => !value)}
+          className="ml-auto min-h-8 shrink-0"
         >
           添加标签
-        </button>
+        </Button>
       </div>
-      <div
-        className={cn(
-          "absolute left-0 top-[calc(100%+0.5rem)] z-[80] w-full min-w-[20rem] max-w-[min(36rem,calc(100vw-3rem))] origin-top rounded-md border border-border bg-popover p-4 text-popover-foreground shadow-md transition-[opacity,transform] duration-150 motion-reduce:transition-none",
-          open
-            ? "pointer-events-auto translate-y-0 scale-100 opacity-100"
-            : "pointer-events-none -translate-y-1 scale-[0.98] opacity-0",
-        )}
+      <Popover
+        open={open}
+        className="left-0 top-[calc(100%+0.5rem)] z-[80] w-full min-w-0 max-w-xl origin-top p-4"
       >
         <div className="mb-3 flex items-center justify-between">
-          <p className="text-sm font-semibold text-foreground">
-            标签
-          </p>
-          <button
-            type="button"
+          <p className="text-sm font-semibold text-foreground">标签</p>
+          <IconButton
+            size="sm"
+            label="关闭标签面板"
+            variant="ghost"
             onClick={() => setOpen(false)}
-            className="text-muted-foreground transition-colors hover:text-foreground"
-            aria-label="关闭标签面板"
           >
-            <X className="h-4 w-4" aria-hidden="true" />
-          </button>
+            <X />
+          </IconButton>
         </div>
-        <input
+        <Input
+          aria-label="新标签"
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
           onKeyDown={(event) => {
@@ -423,7 +412,6 @@ export function PostTagEditorSelect({
             }
           }}
           placeholder="请输入标签名，enter 添加自定义标签"
-          className="min-h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm font-medium text-foreground outline-none transition-[border-color,box-shadow] focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-ring/30"
         />
         {panelError ? (
           <p className="mt-2 text-xs font-semibold text-destructive">
@@ -437,19 +425,15 @@ export function PostTagEditorSelect({
           <div className="flex flex-wrap gap-2">
             {tags.length ? (
               tags.map((tag) => (
-                <button
+                <Button
                   key={tag.id}
-                  type="button"
+                  size="sm"
+                  variant={selectedIds.has(tag.id) ? "primary" : "secondary"}
+                  aria-pressed={selectedIds.has(tag.id)}
                   onClick={() => toggleTag(tag)}
-                  className={cn(
-                    "rounded-md px-2.5 py-1.5 text-xs font-semibold transition-colors duration-150",
-                    selectedIds.has(tag.id)
-                      ? "bg-primary text-primary-foreground"
-                      : "bg-accent text-accent-foreground hover:bg-muted",
-                  )}
                 >
                   {tag.name}
-                </button>
+                </Button>
               ))
             ) : (
               <span className="text-sm font-medium text-muted-foreground">
@@ -458,7 +442,7 @@ export function PostTagEditorSelect({
             )}
           </div>
         </div>
-      </div>
+      </Popover>
     </div>
   );
 }

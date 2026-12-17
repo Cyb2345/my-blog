@@ -5,7 +5,6 @@ import {
   Code,
   Code2,
   Eye,
-  FileText,
   FolderOpen,
   Heading1,
   Heading2,
@@ -27,8 +26,8 @@ import {
   Undo2,
   Upload,
   WandSparkles,
-  X,
 } from "lucide-react";
+import Image from "next/image";
 import {
   FormEvent,
   type UIEvent,
@@ -51,11 +50,19 @@ import {
 } from "@/components/admin/UploadProgress";
 import { MarkdownView } from "@/components/blog/MarkdownView";
 import { Button } from "@/components/ui/button";
+import { IconButton } from "@/components/ui/icon-button";
+import { Card } from "@/components/ui/card";
+import { Dialog } from "@/components/ui/dialog";
+import {
+  PopoverContent,
+  PopoverRoot,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { adminRequest, adminUpload } from "@/lib/auth";
 import { normalizeYuqueMarkdown } from "@/lib/markdown";
-import { cn, getAssetUrl, normalizeSlug } from "@/lib/utils";
+import { cn, getAssetUrl, getPostCover, normalizeSlug } from "@/lib/utils";
 import type { Category, MediaAsset, Post, Tag } from "@/types/blog";
 
 type PostFormState = {
@@ -172,7 +179,7 @@ function previewMarkdown(content: string) {
 function RequiredLabel({ children }: { children: string }) {
   return (
     <span>
-      <span className="text-red-500">*</span> {children}
+      <span className="text-destructive">*</span> {children}
     </span>
   );
 }
@@ -211,7 +218,7 @@ export function PostModalEditor({
     useState<Category[]>(categories);
   const [categoryError, setCategoryError] = useState("");
   const [editorTags, setEditorTags] = useState<Tag[]>(tags);
-  const coverMenuRef = useRef<HTMLDivElement | null>(null);
+  const imageInputRef = useRef<HTMLInputElement | null>(null);
   const coverFileInputRef = useRef<HTMLInputElement | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const previewRef = useRef<HTMLDivElement | null>(null);
@@ -276,38 +283,8 @@ export function PostModalEditor({
   );
 
   useEffect(() => {
-    if (!fullscreen) return;
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") setFullscreen(false);
-    }
-
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [fullscreen]);
-
-  useEffect(() => {
     setCoverBroken(false);
   }, [form.cover_image]);
-
-  useEffect(() => {
-    if (!coverMenuOpen) return;
-
-    function handlePointerDown(event: PointerEvent) {
-      if (!coverMenuRef.current?.contains(event.target as Node))
-        setCoverMenuOpen(false);
-    }
-
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") setCoverMenuOpen(false);
-    }
-
-    document.addEventListener("pointerdown", handlePointerDown);
-    document.addEventListener("keydown", handleKeyDown);
-    return () => {
-      document.removeEventListener("pointerdown", handlePointerDown);
-      document.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [coverMenuOpen]);
 
   function updateField<Key extends keyof PostFormState>(
     key: Key,
@@ -570,6 +547,7 @@ export function PostModalEditor({
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const editorForm = event.currentTarget;
     const title = form.title.trim();
     const content = form.content.trim();
     const slug = (form.slug.trim() || fallbackSlug(title)).toLowerCase();
@@ -617,6 +595,8 @@ export function PostModalEditor({
       );
     } catch (err) {
       setError(err instanceof Error ? err.message : "保存失败");
+      if (!fullscreen)
+        editorForm.scrollIntoView({ block: "start", behavior: "instant" });
     } finally {
       setSaving(false);
     }
@@ -696,7 +676,10 @@ export function PostModalEditor({
       open={open}
       title={mode === "edit" ? "编辑文章" : "新增文章"}
       size={fullscreen ? "full" : "xl"}
-      onClose={onClose}
+      onClose={() => {
+        if (fullscreen) setFullscreen(false);
+        else if (!saving) onClose();
+      }}
       footer={
         <>
           <Button
@@ -719,21 +702,19 @@ export function PostModalEditor({
     >
       <form
         id="post-modal-editor-form"
+        onInvalid={() => setFullscreen(false)}
         onSubmit={handleSubmit}
-        className="grid gap-4"
+        className="workspace-editor grid grid-cols-1 gap-4"
       >
-        <ModalError message={error} />
+        {!fullscreen && <ModalError message={error} />}
         {loadingPost ? (
-          <p className="rounded-md bg-muted px-3 py-2 text-sm font-bold text-muted-foreground bg-accent text-muted-foreground">
+          <p className="rounded-md bg-muted px-3 py-2 text-sm font-bold text-muted-foreground">
             正在加载文章内容...
           </p>
         ) : null}
 
-        <section className="grid gap-3 rounded-lg border border-border bg-card p-4 border-border ">
-          <h3 className="text-sm font-black text-foreground text-foreground">
-            基础信息
-          </h3>
-          <label className="grid gap-2 text-sm font-bold text-foreground text-foreground">
+        <Card className="grid min-w-0 grid-cols-1 gap-3 overflow-visible border-none shadow-none">
+          <label className="grid gap-2 text-sm font-bold text-foreground">
             <span>
               <RequiredLabel>文章标题</RequiredLabel>
             </span>
@@ -745,7 +726,7 @@ export function PostModalEditor({
             />
           </label>
           <div className="grid gap-3 lg:grid-cols-[260px_minmax(0,1fr)_180px]">
-            <div className="grid gap-2 text-sm font-bold text-foreground text-foreground">
+            <div className="grid gap-2 text-sm font-bold text-foreground">
               <span>文章分类</span>
               <PostCategorySelect
                 value={form.category_id}
@@ -758,7 +739,7 @@ export function PostModalEditor({
                 </span>
               ) : null}
             </div>
-            <div className="grid gap-2 text-sm font-bold text-foreground text-foreground">
+            <div className="grid gap-2 text-sm font-bold text-foreground">
               <span>文章标签</span>
               <PostTagEditorSelect
                 value={form.tag_ids}
@@ -780,183 +761,175 @@ export function PostModalEditor({
               />
             </AdminField>
           </div>
-        </section>
+        </Card>
 
-        <section className="grid gap-3 rounded-lg border border-border bg-card p-4 border-border ">
-          <h3 className="text-sm font-black text-foreground text-foreground">
-            文章封面
-          </h3>
-          {form.cover_image ? (
-            <div className="group relative grid h-[156px] w-[280px] max-w-full place-items-center overflow-hidden rounded-lg border border-border bg-muted text-xs font-bold text-muted-foreground border-border text-muted-foreground">
-              {!coverBroken ? (
-                <img
-                  src={getAssetUrl(form.cover_image)}
-                  alt="文章封面预览"
-                  className="h-full w-full object-cover"
-                  onError={() => setCoverBroken(true)}
-                />
-              ) : (
-                <span>加载失败</span>
-              )}
-              <button
-                type="button"
-                onClick={() => updateField("cover_image", "")}
-                className="interactive absolute right-2 top-2 grid h-9 w-9 place-items-center rounded-full bg-destructive/100 text-white opacity-0 shadow-lg transition-opacity duration-150 hover:bg-destructive focus:opacity-100 group-hover:opacity-100"
-                aria-label="删除封面"
-                title="删除封面"
-              >
-                <Trash2 className="h-4 w-4" aria-hidden="true" />
-              </button>
-            </div>
-          ) : (
-            <div ref={coverMenuRef} className="relative w-fit">
-              <Button
-                type="button"
-                variant="ghost"
-                onClick={() => setCoverMenuOpen((value) => !value)}
-                disabled={uploadingCover}
-                className="w-fit"
-              >
-                <ImageIcon className="h-4 w-4" aria-hidden="true" />
-                {uploadingCover ? "上传中..." : "选择封面"}
-              </Button>
-              <input
-                ref={coverFileInputRef}
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                className="sr-only"
-                disabled={uploadingCover}
-                onChange={(event) => {
-                  void uploadCover(event.target.files?.[0] ?? null);
-                  event.target.value = "";
-                }}
-              />
-              <div
-                className={cn(
-                  "absolute left-0 top-[calc(100%+0.5rem)] z-[80] min-w-56 origin-top rounded-lg border border-border bg-card p-2 shadow-xl transition-all duration-200 motion-reduce:transition-none border-border ",
-                  coverMenuOpen
-                    ? "pointer-events-auto translate-y-0 scale-100 opacity-100"
-                    : "pointer-events-none -translate-y-1 scale-[0.98] opacity-0",
+        <div className="grid gap-4 md:grid-cols-[minmax(0,16rem)_minmax(0,1fr)]">
+          <Card className="grid min-w-0 grid-cols-1 content-start gap-3 overflow-visible border-none shadow-none">
+            <h3 className="text-sm font-semibold">文章封面</h3>
+            {form.cover_image ? (
+              <div className="group relative grid h-28 w-full max-w-full place-items-center overflow-hidden rounded-lg border border-border bg-muted text-xs font-bold text-muted-foreground">
+                {!coverBroken ? (
+                  <Image
+                    fill
+                    unoptimized
+                    src={getPostCover({
+                      id: post?.id ?? 1,
+                      cover_image: form.cover_image,
+                    })}
+                    alt="文章封面预览"
+                    className="h-full w-full object-cover"
+                    onError={() => setCoverBroken(true)}
+                  />
+                ) : (
+                  <span>加载失败</span>
                 )}
-              >
-                <button
-                  type="button"
-                  disabled
-                  className="flex min-h-11 w-full cursor-not-allowed items-center gap-3 rounded-md px-3 text-left text-sm font-black text-muted-foreground text-muted-foreground"
+                <IconButton
+                  label="删除封面"
+                  variant="danger"
+                  size="sm"
+                  className="absolute right-2 top-2"
+                  onClick={() => updateField("cover_image", "")}
                 >
-                  <FileText className="h-4 w-4" aria-hidden="true" />
-                  从正文选择
-                  <span className="ml-auto text-xs">后续支持</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => coverFileInputRef.current?.click()}
-                  className="interactive flex min-h-11 w-full items-center gap-3 rounded-md px-3 text-left text-sm font-black text-muted-foreground hover:bg-muted text-muted-foreground hover:bg-accent"
-                >
-                  <Upload className="h-4 w-4" aria-hidden="true" />
-                  本地上传
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void loadCoverLibrary()}
-                  className="interactive flex min-h-11 w-full items-center gap-3 rounded-md px-3 text-left text-sm font-black text-muted-foreground hover:bg-muted text-muted-foreground hover:bg-accent"
-                >
-                  <FolderOpen className="h-4 w-4" aria-hidden="true" />
-                  文件库选择
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setCoverMenuOpen(false);
-                    setNetworkCoverUrl("");
-                    setCoverDialogError("");
-                    setCoverDialogOpen(true);
-                  }}
-                  className="interactive flex min-h-11 w-full items-center gap-3 rounded-md px-3 text-left text-sm font-black text-muted-foreground hover:bg-muted text-muted-foreground hover:bg-accent"
-                >
-                  <ImageIcon className="h-4 w-4" aria-hidden="true" />
-                  网络图片
-                </button>
+                  <Trash2 />
+                </IconButton>
               </div>
-            </div>
-          )}
-          <UploadProgress item={coverUploadProgress} />
-        </section>
+            ) : (
+              <PopoverRoot open={coverMenuOpen} onOpenChange={setCoverMenuOpen}>
+                <PopoverTrigger asChild>
+                  <Button
+                    variant="outline"
+                    className="h-28 border-dashed"
+                    disabled={uploadingCover}
+                  >
+                    <ImageIcon />
+                    {uploadingCover ? "上传中..." : "选择封面"}
+                  </Button>
+                </PopoverTrigger>
+                <input
+                  ref={coverFileInputRef}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  hidden
+                  disabled={uploadingCover}
+                  onChange={(event) => {
+                    void uploadCover(event.target.files?.[0] ?? null);
+                    event.target.value = "";
+                  }}
+                />
+                <PopoverContent align="start" className="grid gap-1">
+                  <Button
+                    variant="ghost"
+                    className="justify-start"
+                    onClick={() => {
+                      setCoverMenuOpen(false);
+                      coverFileInputRef.current?.click();
+                    }}
+                  >
+                    <Upload />
+                    本地上传
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    className="justify-start"
+                    onClick={() => void loadCoverLibrary()}
+                  >
+                    <FolderOpen />
+                    文件库选择
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    className="justify-start"
+                    onClick={() => {
+                      setCoverMenuOpen(false);
+                      setNetworkCoverUrl("");
+                      setCoverDialogError("");
+                      setCoverDialogOpen(true);
+                    }}
+                  >
+                    <ImageIcon />
+                    网络图片
+                  </Button>
+                </PopoverContent>
+              </PopoverRoot>
+            )}
+            <UploadProgress item={coverUploadProgress} />
+          </Card>
 
-        <section className="grid gap-3 rounded-lg border border-border bg-card p-4 border-border ">
-          <h3 className="text-sm font-black text-foreground text-foreground">
-            文章简介
-          </h3>
-          <label className="grid gap-2 text-sm font-bold text-foreground text-foreground">
-            <Textarea
-              value={form.summary}
-              onChange={(event) =>
-                updateField("summary", event.target.value.slice(0, 300))
-              }
-              rows={4}
-              placeholder="请输入文章简介"
-            />
-          </label>
-        </section>
+          <Card className="grid min-w-0 grid-cols-1 gap-3 overflow-visible border-none shadow-none">
+            <h3 className="text-sm font-semibold text-foreground">文章简介</h3>
+            <label className="grid gap-2 text-sm font-bold text-foreground">
+              <Textarea
+                value={form.summary}
+                onChange={(event) =>
+                  updateField("summary", event.target.value.slice(0, 300))
+                }
+                rows={4}
+                aria-label="文章简介"
+                placeholder="请输入文章简介"
+              />
+            </label>
+          </Card>
+        </div>
 
-        <section className="grid gap-3 rounded-lg border border-border bg-card p-4 border-border ">
-          <span className="text-sm font-bold text-foreground text-foreground">
+        <Card className="grid min-w-0 grid-cols-1 gap-3 overflow-visible border-none shadow-none">
+          <span className="text-sm font-bold text-foreground">
             <RequiredLabel>文章内容</RequiredLabel>
           </span>
           <div
             className={cn(
-              "overflow-hidden rounded-lg border border-border bg-muted transition-all duration-200 motion-reduce:transition-none border-border ",
+              "overflow-hidden rounded-lg border border-border bg-muted",
               fullscreen &&
                 "fixed inset-2 z-[70] flex flex-col rounded-xl bg-card shadow-2xl sm:inset-4",
             )}
           >
-            <div className="flex flex-wrap items-center gap-1 border-b border-border bg-card px-3 py-2 border-border ">
+            <div className="flex flex-wrap items-center gap-1 border-b border-border bg-card px-3 py-2">
               {fullscreen ? (
-                <span className="mr-2 text-sm font-black text-foreground text-foreground">
+                <span className="mr-2 text-sm font-semibold text-foreground">
                   Markdown 全屏编辑
                 </span>
               ) : null}
               {toolbar.map((item) => {
                 const Icon = item.icon;
                 return (
-                  <button
+                  <IconButton
                     key={item.label}
-                    type="button"
+                    variant="ghost"
+                    size="sm"
                     onClick={item.action}
-                    className="interactive grid h-9 w-9 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground text-muted-foreground hover:bg-accent hover:text-foreground"
-                    aria-label={item.label}
-                    title={item.label}
+                    label={item.label}
                   >
-                    <Icon className="h-4 w-4" aria-hidden="true" />
-                  </button>
+                    <Icon />
+                  </IconButton>
                 );
               })}
-              <label
-                className="interactive grid h-9 w-9 cursor-pointer place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground text-muted-foreground hover:bg-accent hover:text-foreground"
-                aria-label="插入图片"
-                title="插入图片"
+              <IconButton
+                variant="ghost"
+                size="sm"
+                label="插入图片"
+                disabled={uploadingImage}
+                onClick={() => imageInputRef.current?.click()}
               >
-                <ImageIcon className="h-4 w-4" aria-hidden="true" />
-                <input
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp"
-                  className="sr-only"
-                  disabled={uploadingImage}
-                  onChange={(event) =>
-                    void uploadArticleImage(event.target.files?.[0] ?? null)
-                  }
-                />
-              </label>
-              <button
-                type="button"
+                <ImageIcon />
+              </IconButton>
+              <input
+                ref={imageInputRef}
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                hidden
+                onChange={(event) => {
+                  void uploadArticleImage(event.target.files?.[0] ?? null);
+                  event.target.value = "";
+                }}
+              />
+              <Button
+                variant="ghost"
+                size="sm"
                 onClick={() => setContent(normalizeYuqueMarkdown(form.content))}
-                className="interactive ml-0 inline-flex min-h-9 items-center gap-2 rounded-md px-3 text-xs font-black text-muted-foreground hover:bg-muted hover:text-primary text-muted-foreground hover:bg-accent hover:text-primary md:ml-2"
-                title="整理语雀文本"
               >
-                <WandSparkles className="h-4 w-4" aria-hidden="true" />
+                <WandSparkles />
                 整理语雀文本
-              </button>
-              <span className="ml-auto text-xs font-bold text-muted-foreground text-muted-foreground">
+              </Button>
+              <span className="ml-auto text-xs font-bold text-muted-foreground">
                 {uploadingImage
                   ? "图片上传中..."
                   : `${form.content.length} 字符`}
@@ -971,34 +944,25 @@ export function PostModalEditor({
                   {saving ? "提交中..." : "提交"}
                 </Button>
               ) : null}
-              <button
-                type="button"
+              <IconButton
+                size="sm"
+                variant="ghost"
+                active={showPreview}
+                label={showPreview ? "隐藏预览" : "显示预览"}
                 onClick={() => setShowPreview((value) => !value)}
-                className={cn(
-                  "interactive grid h-9 w-9 place-items-center rounded-md",
-                  showPreview
-                    ? "bg-muted text-foreground bg-accent text-foreground"
-                    : "text-muted-foreground hover:bg-muted hover:text-foreground text-muted-foreground hover:bg-accent hover:text-foreground",
-                )}
-                aria-label={showPreview ? "隐藏预览" : "显示预览"}
-                title={showPreview ? "隐藏预览" : "显示预览"}
               >
-                <Eye className="h-4 w-4" aria-hidden="true" />
-              </button>
-              <button
-                type="button"
+                <Eye />
+              </IconButton>
+              <IconButton
+                size="sm"
+                variant="ghost"
+                label={fullscreen ? "退出全屏" : "全屏编辑"}
                 onClick={() => setFullscreen((value) => !value)}
-                className="interactive grid h-9 w-9 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground text-muted-foreground hover:bg-accent hover:text-foreground"
-                aria-label={fullscreen ? "退出全屏" : "全屏编辑"}
-                title={fullscreen ? "退出全屏" : "全屏编辑"}
               >
-                {fullscreen ? (
-                  <Minimize2 className="h-4 w-4" aria-hidden="true" />
-                ) : (
-                  <Maximize2 className="h-4 w-4" aria-hidden="true" />
-                )}
-              </button>
+                {fullscreen ? <Minimize2 /> : <Maximize2 />}
+              </IconButton>
             </div>
+            {fullscreen && <ModalError message={error} />}
             <UploadProgress item={imageUploadProgress} />
             <div
               className={cn(
@@ -1007,7 +971,8 @@ export function PostModalEditor({
                 fullscreen && "min-h-0 flex-1",
               )}
             >
-              <textarea
+              <Textarea
+                aria-label="文章内容"
                 ref={textareaRef}
                 value={form.content}
                 onChange={(event) => setContent(event.target.value)}
@@ -1015,7 +980,7 @@ export function PostModalEditor({
                 required
                 spellCheck={false}
                 className={cn(
-                  "min-h-[460px] resize-y border-0 bg-card px-4 py-4 font-mono text-sm leading-7 text-foreground outline-none ring-[var(--admin-focus-ring)] focus:ring-4 text-foreground dark:ring-sky-300/20",
+                  "min-h-[460px] resize-y border-0 bg-card px-4 py-4 font-mono text-sm leading-7 text-foreground outline-none ring-[var(--admin-focus-ring)] focus:ring-4 font-normal rounded-none",
                   fullscreen && "h-full min-h-0 resize-none overflow-auto",
                 )}
                 placeholder="在这里编写 Markdown 内容..."
@@ -1024,170 +989,114 @@ export function PostModalEditor({
                 <div
                   ref={previewRef}
                   className={cn(
-                    "markdown-editor-preview min-h-[460px] overflow-auto border-t border-border bg-card px-5 py-4 border-border lg:border-l lg:border-t-0",
+                    "markdown-editor-preview min-h-[460px] overflow-auto border-t border-border bg-card px-5 py-4 lg:border-l lg:border-t-0",
                     fullscreen && "h-full min-h-0",
                   )}
                 >
                   {form.content.trim() ? (
                     <MarkdownView content={renderedPreview} />
                   ) : (
-                    <p className="text-sm font-bold text-muted-foreground text-muted-foreground">
+                    <p className="text-sm font-bold text-muted-foreground">
                       Markdown 预览会显示在这里
                     </p>
                   )}
                 </div>
               ) : null}
             </div>
-            <div className="flex items-center justify-between gap-3 border-t border-border bg-card px-3 py-2 text-xs font-bold text-muted-foreground border-border text-muted-foreground">
+            <div className="flex items-center justify-between gap-3 border-t border-border bg-card px-3 py-2 text-xs font-bold text-muted-foreground">
               <span>字数：{form.content.length}</span>
-              <button
-                type="button"
+              <Button
+                variant={syncScroll ? "primary" : "outline"}
+                size="sm"
                 onClick={() => setSyncScroll((value) => !value)}
                 disabled={!showPreview}
-                className={cn(
-                  "interactive inline-flex min-h-8 items-center gap-2 rounded-md px-3 transition-all duration-200",
-                  syncScroll
-                    ? "bg-primary text-white bg-primary dark:text-white"
-                    : "bg-muted text-muted-foreground ring-1 ring-border bg-accent text-muted-foreground ring-border",
-                  !showPreview && "cursor-not-allowed opacity-50",
-                )}
                 aria-pressed={syncScroll}
               >
                 {syncScroll ? "同步滚动：开" : "同步滚动：关"}
-              </button>
+              </Button>
             </div>
           </div>
-        </section>
+        </Card>
       </form>
-      {coverLibraryOpen ? (
-        <div className="fixed inset-0 z-[90] grid place-items-center bg-slate-950/55 p-4 backdrop-blur-sm">
-          <button
-            type="button"
-            className="absolute inset-0 cursor-default"
-            aria-label="关闭文件库选择弹窗"
-            onClick={() => setCoverLibraryOpen(false)}
-          />
-          <section className="relative flex max-h-[82vh] w-full max-w-4xl flex-col rounded-lg border border-border bg-card shadow-2xl border-border ">
-            <header className="flex items-center justify-between border-b border-border px-5 py-4 border-border">
-              <div>
-                <h3 className="text-lg font-black text-foreground text-foreground">
-                  文件库选择
-                </h3>
-                <p className="mt-1 text-xs font-bold text-muted-foreground text-muted-foreground">
-                  仅展示已有图片资源，点击图片后设为文章封面。
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setCoverLibraryOpen(false)}
-                className="interactive grid h-9 w-9 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground text-muted-foreground hover:bg-accent hover:text-foreground"
-                aria-label="关闭"
-              >
-                <X className="h-5 w-5" aria-hidden="true" />
-              </button>
-            </header>
-            <div className="min-h-0 flex-1 overflow-auto p-5">
-              {loadingLibrary ? (
-                <p className="rounded-md bg-muted px-3 py-3 text-sm font-bold text-muted-foreground bg-accent text-muted-foreground">
-                  正在加载文件库图片...
-                </p>
-              ) : mediaAssets.length ? (
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-                  {mediaAssets.map((asset) => (
-                    <button
-                      key={asset.id}
-                      type="button"
-                      onClick={() => {
-                        updateField("cover_image", asset.url);
-                        setCoverLibraryOpen(false);
-                      }}
-                      className="group grid gap-2 rounded-lg border border-border bg-muted p-2 text-left transition-all duration-150 hover:border-primary hover:shadow-md border-border dark:hover:border-sky-300/50"
-                    >
-                      <span className="grid h-28 place-items-center overflow-hidden rounded-md bg-card text-xs font-bold text-muted-foreground text-muted-foreground">
-                        <img
-                          src={getAssetUrl(asset.url)}
-                          alt={asset.original_name}
-                          className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-105"
-                          loading="lazy"
-                        />
-                      </span>
-                      <span className="truncate text-xs font-bold text-muted-foreground text-muted-foreground">
-                        {asset.original_name}
-                      </span>
-                    </button>
-                  ))}
-                </div>
-              ) : (
-                <p className="rounded-md bg-muted px-3 py-3 text-sm font-bold text-muted-foreground bg-accent text-muted-foreground">
-                  文件库暂无可选图片
-                </p>
-              )}
-            </div>
-          </section>
-        </div>
-      ) : null}
-      {coverDialogOpen ? (
-        <div className="fixed inset-0 z-[90] grid place-items-center bg-slate-950/55 p-4 backdrop-blur-sm">
-          <button
-            type="button"
-            className="absolute inset-0 cursor-default"
-            aria-label="关闭添加网络图片弹窗"
-            onClick={() => setCoverDialogOpen(false)}
-          />
-          <section className="relative w-full max-w-lg rounded-lg border border-border bg-card shadow-2xl border-border ">
-            <header className="flex items-center justify-between border-b border-border px-5 py-4 border-border">
-              <h3 className="text-lg font-black text-foreground text-foreground">
-                添加网络图片
-              </h3>
-              <button
-                type="button"
-                onClick={() => setCoverDialogOpen(false)}
-                className="interactive grid h-9 w-9 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground text-muted-foreground hover:bg-accent hover:text-foreground"
-                aria-label="关闭"
-              >
-                <X className="h-5 w-5" aria-hidden="true" />
-              </button>
-            </header>
-            <div className="grid gap-3 px-5 py-4">
-              <label className="grid gap-2 text-sm font-bold text-foreground text-foreground">
-                请输入网络图片地址
-                <Input
-                  value={networkCoverUrl}
-                  onChange={(event) => {
-                    setNetworkCoverUrl(event.target.value);
-                    setCoverDialogError("");
-                  }}
-                  onKeyDown={(event) => {
-                    if (event.key === "Enter") {
-                      event.preventDefault();
-                      applyNetworkCover();
-                    }
-                  }}
-                  autoFocus
-                  placeholder="https://img.ccby.us/images/example.png"
-                />
-              </label>
-              {coverDialogError ? (
-                <p className="text-sm font-bold text-destructive ">
-                  {coverDialogError}
-                </p>
-              ) : null}
-            </div>
-            <footer className="flex justify-end gap-2 border-t border-border px-5 py-4 border-border">
+      <Dialog
+        open={coverLibraryOpen}
+        onClose={() => setCoverLibraryOpen(false)}
+        title="文件库选择"
+        description="点击图片设为文章封面。"
+        size="lg"
+      >
+        {loadingLibrary ? (
+          <p className="rounded-md bg-muted px-3 py-3 text-sm font-bold text-muted-foreground">
+            正在加载文件库图片...
+          </p>
+        ) : mediaAssets.length ? (
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+            {mediaAssets.map((asset) => (
               <Button
+                variant="outline"
+                key={asset.id}
                 type="button"
-                variant="ghost"
-                onClick={() => setCoverDialogOpen(false)}
+                onClick={() => {
+                  updateField("cover_image", asset.url);
+                  setCoverLibraryOpen(false);
+                }}
+                className="group grid min-w-0 grid-cols-1 gap-2 bg-muted p-2 text-left"
               >
-                取消
+                <span className="grid h-28 place-items-center overflow-hidden rounded-md bg-card text-xs font-bold text-muted-foreground">
+                  <Image
+                    width={240}
+                    height={112}
+                    unoptimized
+                    src={getAssetUrl(asset.url)}
+                    alt={asset.original_name}
+                    className="h-full w-full object-cover transition-transform group-hover:scale-105"
+                    loading="lazy"
+                  />
+                </span>
+                <span className="truncate text-xs font-bold text-muted-foreground">
+                  {asset.original_name}
+                </span>
               </Button>
-              <Button type="button" onClick={applyNetworkCover}>
-                确定
-              </Button>
-            </footer>
-          </section>
-        </div>
-      ) : null}
+            ))}
+          </div>
+        ) : (
+          <p className="rounded-md bg-muted px-3 py-3 text-sm font-bold text-muted-foreground">
+            文件库暂无可选图片
+          </p>
+        )}
+      </Dialog>
+      <Dialog
+        open={coverDialogOpen}
+        title="添加网络图片"
+        size="sm"
+        onClose={() => setCoverDialogOpen(false)}
+        footer={
+          <>
+            <Button variant="outline" onClick={() => setCoverDialogOpen(false)}>
+              取消
+            </Button>
+            <Button onClick={applyNetworkCover}>确定</Button>
+          </>
+        }
+      >
+        <Input
+          value={networkCoverUrl}
+          label="网络图片地址"
+          autoFocus
+          error={coverDialogError}
+          placeholder="https://example.com/image.webp"
+          onChange={(event) => {
+            setNetworkCoverUrl(event.target.value);
+            setCoverDialogError("");
+          }}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") {
+              event.preventDefault();
+              applyNetworkCover();
+            }
+          }}
+        />
+      </Dialog>
     </AdminModal>
   );
 }

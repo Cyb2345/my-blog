@@ -46,7 +46,7 @@ type AdminLayoutContextValue = {
 
 const defaultSettings: AdminLayoutSettings = {
   sidebarCollapsed: false,
-  primaryColor: "#4f7cff",
+  primaryColor: "#5567dc",
   boxStyle: "border",
   containerWidth: "full",
   showTabs: true,
@@ -84,6 +84,22 @@ const storageKeys: Record<keyof AdminLayoutSettings, string> = {
 
 const englishLabels: Record<string, string> = {
   仪表盘: "Dashboard",
+  创作工作台: "Writing studio",
+  新建文章: "New post",
+  查看博客: "View blog",
+  文章总数: "Total posts",
+  已发布: "Published",
+  草稿: "Drafts",
+  文章速览: "Recent posts",
+  全部文章: "All posts",
+  站点资源: "Site resources",
+  友情链接: "Friend links",
+  媒体文件: "Media",
+  未分类: "Uncategorized",
+  重试: "Retry",
+  部分数据加载失败: "Some data could not be loaded",
+  未获取到文章: "Could not load posts",
+  "还没有文章，试试新建第一篇。": "No posts yet. Write your first one.",
   内容管理: "Content",
   文章管理: "Posts",
   分类管理: "Categories",
@@ -275,13 +291,7 @@ function applyLayoutSettings(
   locale: AdminLocale,
 ) {
   const root = document.documentElement;
-  root.style.setProperty("--admin-primary", settings.primaryColor);
-  root.style.setProperty("--color-primary", settings.primaryColor);
-  root.style.setProperty(
-    "--color-primary-hover",
-    `color-mix(in srgb, ${settings.primaryColor} 84%, black)`,
-  );
-  root.style.setProperty("--primary", settings.primaryColor);
+  root.style.setProperty("--admin-palette", settings.primaryColor);
   root.style.setProperty("--admin-menu-width", `${settings.menuWidth}px`);
   root.dataset.adminBoxStyle = settings.boxStyle;
   root.dataset.adminContainerWidth = settings.containerWidth;
@@ -318,6 +328,19 @@ export function AdminLayoutProvider({ children }: { children: ReactNode }) {
     );
     applyLayoutSettings(restored, nextLocale);
     setHydrated(true);
+    return () => {
+      const root = document.documentElement;
+      for (const name of ["--admin-palette", "--admin-menu-width"])
+        root.style.removeProperty(name);
+      for (const key of [
+        "adminBoxStyle",
+        "adminContainerWidth",
+        "adminRadius",
+        "adminFontSize",
+      ])
+        delete root.dataset[key];
+      root.lang = "zh-CN";
+    };
   }, []);
 
   useEffect(() => {
@@ -369,6 +392,7 @@ export function useAdminLayout() {
 }
 
 export const adminPrimaryColors = [
+  { label: "靛蓝", value: defaultSettings.primaryColor },
   { label: "蓝色", value: "#4f7cff" },
   { label: "紫色", value: "#9b72f2" },
   { label: "青色", value: "#2bb7c8" },

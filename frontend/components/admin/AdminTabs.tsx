@@ -2,8 +2,8 @@
 
 import { LockKeyhole, X } from "lucide-react";
 
+import { useEffect, useRef } from "react";
 import { useAdminLayout } from "@/components/admin/AdminLayoutContext";
-import { cn } from "@/lib/utils";
 
 export type AdminTab = {
   href: string;
@@ -23,21 +23,29 @@ export function AdminTabs({
   onClose: (href: string) => void;
 }) {
   const { settings, t } = useAdminLayout();
+  const currentTab = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const tab = currentTab.current;
+    const strip = tab?.parentElement;
+    if (!strip || !tab) return;
+    const offset =
+      tab.getBoundingClientRect().left - strip.getBoundingClientRect().left;
+    if (offset < 0) strip.scrollLeft += offset;
+    else if (offset + tab.offsetWidth > strip.clientWidth)
+      strip.scrollLeft += offset + tab.offsetWidth - strip.clientWidth;
+  }, [activeHref, tabs, settings.showTabs]);
   if (!settings.showTabs) return null;
 
   return (
-    <div className="admin-tabs flex min-h-10 items-center gap-1 overflow-x-auto border-b border-border bg-card px-4 py-1 dark:border-[var(--border-soft)] dark:bg-[color-mix(in_srgb,var(--surface)_94%,transparent)]">
+    <div className="admin-tabs flex items-center gap-1 overflow-x-auto bg-card px-3">
       {tabs.map((tab) => {
         const active = tab.href === activeHref;
         return (
           <div
             key={tab.href}
-            className={cn(
-              "group inline-flex h-8 shrink-0 items-center rounded-md border px-2 text-xs font-semibold transition-colors",
-              active
-                ? "border-[var(--admin-primary)] bg-[color-mix(in_srgb,var(--admin-primary)_9%,transparent)] text-[var(--admin-primary)]"
-                : "border-border bg-card text-muted-foreground hover:border-border hover:text-foreground dark:border-[var(--border-soft)] dark:bg-[var(--bg-soft)] dark:text-[var(--text-muted)] dark:hover:text-[var(--text)]",
-            )}
+            className="workspace-tab"
+            ref={active ? currentTab : null}
+            data-active={active}
           >
             <button
               type="button"
@@ -55,7 +63,7 @@ export function AdminTabs({
               <button
                 type="button"
                 onClick={() => onClose(tab.href)}
-                className="ml-1 grid h-5 w-5 place-items-center rounded text-current/55 hover:bg-black/5 hover:text-current hover:bg-accent"
+                className="ml-1 grid h-5 w-5 place-items-center rounded text-current hover:bg-accent"
                 aria-label={`${t("关闭")} ${t(tab.label)}`}
               >
                 <X className="h-3 w-3" aria-hidden="true" />

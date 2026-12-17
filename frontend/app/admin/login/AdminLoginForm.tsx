@@ -1,12 +1,15 @@
 "use client";
 
-import { ArrowLeft, LockKeyhole, RefreshCw, ShieldCheck } from "lucide-react";
-import Link from "next/link";
+import Image from "next/image";
+import { ArrowLeft, RefreshCw, ShieldCheck } from "lucide-react";
+import { BrandMark } from "@/components/layout/BrandMark";
+import { Input } from "@/components/ui/input";
+import type { CSSProperties } from "react";
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
-import { Button } from "@/components/ui/button";
+import { Button, LinkButton } from "@/components/ui/button";
 import { API_BASE_URL, setToken } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 import type { CaptchaPayload, Envelope, LoginSuccess } from "@/types/blog";
@@ -23,10 +26,8 @@ type AdminLoginFormProps = {
   mfaEnabled: boolean;
 };
 
-const fieldClass =
-  "h-11 w-full rounded-md border border-white/12 bg-black/28 px-3 text-sm font-medium text-white outline-none ring-[color-mix(in_srgb,var(--primary)_24%,transparent)] placeholder:text-white/42 focus:border-[var(--primary)] focus:ring-4";
-
-const labelClass = "grid gap-2 text-sm font-semibold text-white/78";
+const fieldClass = "h-11";
+const labelClass = "grid gap-2 text-sm font-medium text-foreground";
 
 function getFormString(form: FormData, key: string) {
   const value = form.get(key);
@@ -60,12 +61,12 @@ export function AdminLoginForm({
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [captcha, setCaptcha] = useState<CaptchaPayload | null>(null);
-  const [backgroundLoaded, setBackgroundLoaded] = useState(!backgroundUrl);
 
   const imageCaptchaEnabled = captchaType === "image";
   const captchaUnsupported =
     captchaType === "slider" || captchaType === "turnstile";
 
+  const [captchaFailed, setCaptchaFailed] = useState(false);
   const loadCaptcha = useCallback(async () => {
     if (!imageCaptchaEnabled) {
       setCaptcha(null);
@@ -77,7 +78,9 @@ export function AdminLoginForm({
       });
       const body = (await response.json()) as Envelope<CaptchaPayload>;
       setCaptcha(body.data ?? null);
+      setCaptchaFailed(!body.data?.image);
     } catch {
+      setCaptchaFailed(true);
       setCaptcha(null);
     }
   }, [imageCaptchaEnabled]);
@@ -85,18 +88,6 @@ export function AdminLoginForm({
   useEffect(() => {
     void loadCaptcha();
   }, [loadCaptcha]);
-
-  useEffect(() => {
-    if (!backgroundUrl) {
-      setBackgroundLoaded(true);
-      return;
-    }
-    setBackgroundLoaded(false);
-    const image = new Image();
-    image.onload = () => setBackgroundLoaded(true);
-    image.onerror = () => setBackgroundLoaded(true);
-    image.src = backgroundUrl;
-  }, [backgroundUrl]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -143,60 +134,39 @@ export function AdminLoginForm({
   }
 
   return (
-    <main className="relative flex min-h-[100svh] flex-col overflow-hidden bg-background px-4 py-5 text-white sm:px-6">
+    <div className="login-page">
       <div
-        className="absolute inset-0 bg-[radial-gradient(circle_at_20%_10%,rgba(79,124,255,0.16),transparent_28rem)]"
+        className="login-art"
         aria-hidden="true"
+        style={
+          {
+            backgroundImage: backgroundUrl
+              ? 'url("' + backgroundUrl + '")'
+              : undefined,
+            backgroundPosition: backgroundUrl ? backgroundPosition : undefined,
+            backgroundSize: backgroundUrl ? backgroundDisplay : undefined,
+            "--overlay": overlayEnabled && backgroundUrl ? overlayOpacity : 0,
+          } as CSSProperties
+        }
       />
-      {backgroundUrl ? (
-        <div
-          className={cn(
-            "absolute inset-0 bg-no-repeat transition-opacity duration-500",
-            backgroundLoaded ? "opacity-100" : "opacity-0",
-          )}
-          style={{
-            backgroundImage: `url(${backgroundUrl})`,
-            backgroundSize: backgroundDisplay,
-            backgroundPosition,
-          }}
-          aria-hidden="true"
-        />
-      ) : null}
-      {overlayEnabled ? (
-        <div
-          className="absolute inset-0 bg-black"
-          style={{ opacity: overlayOpacity }}
-          aria-hidden="true"
-        />
-      ) : null}
-
-      <div className="relative z-10 mx-auto flex max-w-6xl items-center justify-between">
-        <Link
-          href="/"
-          className="interactive inline-flex min-h-10 items-center gap-2 rounded-md bg-black/34 px-3 py-2 text-sm font-semibold text-white shadow-sm ring-1 ring-white/15 backdrop-blur hover:bg-black/46"
-        >
-          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-          返回首页
-        </Link>
-        <ThemeToggle />
-      </div>
-
-      <section className="relative z-10 grid min-h-0 flex-1 place-items-center py-6 sm:py-8">
-        <div className="motion-surface w-full max-w-[460px] rounded-lg border border-white/12 bg-[color-mix(in_srgb,var(--surface-card)_88%,transparent)] p-6 text-[var(--text)] shadow-2xl backdrop-blur-xl sm:p-8">
-          <div className="mx-auto grid h-14 w-14 place-items-center rounded-md bg-[var(--primary)] text-white shadow-soft">
-            <LockKeyhole className="h-7 w-7" aria-hidden="true" />
-          </div>
-          <div className="mt-5 text-center">
-            <h1 className="text-2xl font-black">后台登录</h1>
-            <p className="mt-2 text-sm font-medium text-[var(--text-muted)]">
-              请输入账号信息进入管理后台
-            </p>
-          </div>
-
+      <section className="login-pane">
+        <div className="flex items-center justify-between">
+          <LinkButton href="/" variant="ghost" className="px-0">
+            <ArrowLeft />
+            返回首页
+          </LinkButton>
+          <ThemeToggle />
+        </div>
+        <div className="login-form">
+          <BrandMark />
+          <h1>后台登录</h1>
+          <p className="mt-2 text-sm text-muted-foreground">
+            使用管理账号进入创作工作台
+          </p>
           <form onSubmit={handleSubmit} className="mt-7 grid gap-4">
             <label className={labelClass}>
               用户名或邮箱
-              <input
+              <Input
                 name="username"
                 required
                 autoComplete="username"
@@ -206,7 +176,7 @@ export function AdminLoginForm({
 
             <label className={labelClass}>
               密码
-              <input
+              <Input
                 name="password"
                 type="password"
                 required
@@ -219,21 +189,25 @@ export function AdminLoginForm({
               <label className={labelClass}>
                 验证码
                 <div className="grid grid-cols-[minmax(0,1fr)_8.75rem] gap-2">
-                  <input
+                  <Input
                     name="captcha_code"
                     required
                     className={cn(fieldClass, "uppercase tracking-[0.18em]")}
                     autoComplete="off"
                   />
-                  <button
+                  <Button
+                    variant="outline"
                     type="button"
                     onClick={() => void loadCaptcha()}
-                    className="interactive grid h-11 place-items-center overflow-hidden rounded-md border border-white/12 bg-black/28 text-sm font-semibold text-white shadow-sm ring-[color-mix(in_srgb,var(--primary)_24%,transparent)] hover:border-[var(--primary)]"
+                    className="h-11 overflow-hidden p-0"
                     aria-label="刷新验证码"
                     title="刷新验证码"
                   >
                     {captcha?.image ? (
-                      <img
+                      <Image
+                        width={140}
+                        height={44}
+                        unoptimized
                         src={captcha.image}
                         alt="验证码"
                         className="h-full w-full object-contain"
@@ -241,11 +215,16 @@ export function AdminLoginForm({
                     ) : (
                       <RefreshCw className="h-4 w-4" aria-hidden="true" />
                     )}
-                  </button>
+                  </Button>
                 </div>
               </label>
             ) : null}
 
+            {imageCaptchaEnabled && captchaFailed && (
+              <p role="alert" className="text-sm text-destructive">
+                验证码加载失败，请点击刷新按钮重试。
+              </p>
+            )}
             {captchaUnsupported ? (
               <div className="rounded-md border border-[color-mix(in_srgb,var(--warning)_42%,transparent)] bg-[color-mix(in_srgb,var(--warning)_14%,transparent)] px-3 py-2 text-sm font-semibold text-[var(--warning)]">
                 当前验证码类型暂未接入，请联系管理员调整登录验证码配置。
@@ -260,7 +239,7 @@ export function AdminLoginForm({
                     className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
                     aria-hidden="true"
                   />
-                  <input
+                  <Input
                     name="mfa_code"
                     inputMode="numeric"
                     autoComplete="one-time-code"
@@ -294,6 +273,6 @@ export function AdminLoginForm({
           </form>
         </div>
       </section>
-    </main>
+    </div>
   );
 }

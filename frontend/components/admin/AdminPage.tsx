@@ -18,17 +18,19 @@ export function AdminPage({
   className,
 }: AdminPageProps) {
   return (
-    <div className={cn("grid gap-4", className)}>
+    <div
+      className={cn("workspace-page grid min-w-0 grid-cols-1 gap-4", className)}
+    >
       {title || description || actions ? (
         <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div className="min-w-0">
             {title ? (
-              <h1 className="text-[1.375rem] font-bold leading-tight text-foreground">
+              <h1 className="text-2xl font-bold leading-tight tracking-tight text-foreground">
                 {title}
               </h1>
             ) : null}
             {description ? (
-              <p className="mt-1 max-w-3xl text-sm font-medium leading-6 text-muted-foreground">
+              <p className="mt-1 max-w-3xl text-sm font-normal leading-6 text-muted-foreground">
                 {description}
               </p>
             ) : null}

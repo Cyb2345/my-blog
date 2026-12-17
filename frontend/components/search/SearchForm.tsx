@@ -69,7 +69,7 @@ export function SearchForm({ activeType, initialKeyword }: SearchFormProps) {
           <X className="h-4 w-4" aria-hidden="true" />
         </IconButton>
       ) : null}
-      <Button type="submit" className="shrink-0">
+      <Button type="submit" aria-label="搜索" className="shrink-0">
         <Search className="h-4 w-4" aria-hidden="true" />
         <span className="hidden sm:inline">搜索</span>
       </Button>

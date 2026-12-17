@@ -59,7 +59,7 @@ export const tableDensityCellClass: Record<TableDensity, string> = {
 };
 
 export const defaultTableSettings: TableSettings = {
-  bordered: true,
+  bordered: false,
   striped: false,
   headerBackground: true,
   density: "default",
@@ -170,7 +170,7 @@ function ToolIconButton({
   return (
     <Button
       type="button"
-      variant={active ? "primary" : "secondary"}
+      variant={active ? "primary" : "ghost"}
       size="icon"
       className="h-9 w-9"
       onClick={onClick}
@@ -356,7 +356,10 @@ export function DataTableToolbar({
   }
 
   return (
-    <div ref={toolbarRef} className="flex flex-wrap items-center gap-1.5">
+    <div
+      ref={toolbarRef}
+      className="ml-auto flex flex-wrap items-center gap-1.5"
+    >
       {enableRefresh ? (
         <ToolIconButton label={t("刷新")} onClick={() => onRefresh?.()}>
           <RefreshCw

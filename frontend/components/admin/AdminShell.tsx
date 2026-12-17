@@ -51,7 +51,8 @@ import { AdminTabs, type AdminTab } from "@/components/admin/AdminTabs";
 import { AdminTopBar } from "@/components/admin/AdminTopBar";
 import { useAdminViewTransitionNavigate } from "@/components/admin/useAdminViewTransitionNavigate";
 import { adminRequest, getToken } from "@/lib/auth";
-import { cn, getAssetUrl } from "@/lib/utils";
+import { BrandMark } from "@/components/layout/BrandMark";
+import { cn } from "@/lib/utils";
 import type { AdminMenuItem, SiteConfig } from "@/types/blog";
 
 type AdminLink = {
@@ -256,32 +257,23 @@ function SidebarContent({
     <>
       <button
         type="button"
+        aria-label={t("博客管理系统")}
         onClick={() => {
           onCloseMobile?.();
           onNavigate("/admin/dashboard");
         }}
         className={cn(
-          "interactive flex h-[60px] w-full items-center overflow-hidden border-b border-border font-bold dark:border-[var(--border-soft)]",
+          "workspace-brand interactive flex h-[60px] w-full items-center overflow-hidden border-b border-border font-bold dark:border-[var(--border-soft)]",
           collapsed ? "justify-center px-2" : "gap-3 px-4",
         )}
       >
-        <span className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-md bg-[var(--admin-primary)] text-white">
-          {adminLogo ? (
-            <img
-              src={getAssetUrl(adminLogo)}
-              alt=""
-              className="h-full w-full object-contain"
-            />
-          ) : (
-            "B"
-          )}
-        </span>
+        <BrandMark logo={adminLogo} />
         {!collapsed ? (
           <span className="truncate">{t("博客管理系统")}</span>
         ) : null}
       </button>
 
-      <nav className="py-2">
+      <nav className="workspace-nav">
         {sections.map((section) => {
           const SectionIcon = section.icon;
           const activeSection =
@@ -289,10 +281,8 @@ function SidebarContent({
             section.children.some((item) => isActivePath(current, item.href));
           const open = isSectionOpen(section);
           const baseClass = cn(
-            "interactive relative mx-2 flex min-h-11 items-center rounded-md text-sm font-semibold text-muted-foreground hover:bg-accent hover:text-[var(--admin-primary)] dark:text-[var(--text-secondary)] dark:hover:bg-[var(--hover)] dark:hover:text-[var(--text)]",
+            "workspace-section relative mx-2 flex min-h-11 items-center rounded-md text-sm hover:bg-muted",
             collapsed ? "justify-center px-2" : "gap-3 px-3",
-            activeSection &&
-              "bg-[color-mix(in_srgb,var(--admin-primary)_11%,transparent)] text-[var(--admin-primary)] before:absolute before:-left-2 before:top-1/2 before:h-5 before:w-[3px] before:-translate-y-1/2 before:rounded-r-full before:bg-[var(--admin-primary)] dark:text-[color-mix(in_srgb,var(--admin-primary)_76%,white)]",
           );
 
           if (section.href) {
@@ -327,6 +317,7 @@ function SidebarContent({
                   onToggleSection(section);
                 }}
                 className={cn(baseClass, "w-[calc(100%-1rem)] text-left")}
+                data-active={Boolean(activeSection)}
                 aria-expanded={collapsed ? undefined : open}
                 title={collapsed ? t(section.label) : undefined}
               >
@@ -370,11 +361,7 @@ function SidebarContent({
                               onNavigate(item.href);
                             }}
                             aria-current={active ? "page" : undefined}
-                            className={cn(
-                              "interactive ml-7 flex min-h-10 items-center gap-3 rounded-md px-3 text-left text-sm font-semibold text-muted-foreground hover:bg-accent hover:text-[var(--admin-primary)] dark:text-[var(--text-muted)] dark:hover:bg-[var(--hover)] dark:hover:text-[var(--text)]",
-                              active &&
-                                "bg-[color-mix(in_srgb,var(--admin-primary)_10%,transparent)] text-[var(--admin-primary)] dark:text-[color-mix(in_srgb,var(--admin-primary)_76%,white)]",
-                            )}
+                            className="workspace-sub ml-7 flex min-h-10 items-center gap-3 rounded-md px-3 text-left text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
                           >
                             <ItemIcon
                               className="h-4 w-4 shrink-0"
@@ -419,7 +406,8 @@ function AdminShellContent({ children }: { children: ReactNode }) {
   function prefetchIntent(event: React.SyntheticEvent) {
     const element = event.target as HTMLElement;
     const link = element.closest("[data-admin-href], a[href]");
-    const href = link?.getAttribute("data-admin-href") ?? link?.getAttribute("href");
+    const href =
+      link?.getAttribute("data-admin-href") ?? link?.getAttribute("href");
     if (!href || !href.startsWith("/admin/")) return;
     const now = Date.now();
     if (now - (prefetched.current.get(href) ?? 0) < 30000) return;
@@ -610,7 +598,7 @@ function AdminShellContent({ children }: { children: ReactNode }) {
   return (
     <div
       className={cn(
-        "admin-shell min-h-screen overflow-x-hidden bg-background text-foreground dark:bg-[var(--bg)] dark:text-[var(--text)]",
+        "admin-shell min-h-screen min-w-0 text-foreground",
         settings.sidebarCollapsed && "admin-shell--collapsed",
       )}
       style={{ "--admin-sidebar-width": `${sidebarWidth}px` } as CSSProperties}
@@ -619,7 +607,11 @@ function AdminShellContent({ children }: { children: ReactNode }) {
       onFocusCapture={prefetchIntent}
     >
       {settings.showProgress && progressVisible ? (
-        <div className="admin-top-progress" role="progressbar" aria-label="正在切换页面" />
+        <div
+          className="admin-top-progress"
+          role="progressbar"
+          aria-label="正在切换页面"
+        />
       ) : null}
 
       <aside className="admin-sidebar fixed inset-y-0 left-0 z-50 hidden overflow-x-hidden overflow-y-auto border-r border-border bg-card dark:border-[var(--border-soft)] dark:bg-[var(--surface)] md:block">
@@ -637,17 +629,19 @@ function AdminShellContent({ children }: { children: ReactNode }) {
       <button
         type="button"
         aria-label="关闭侧边栏"
+        tabIndex={mobileSidebarOpen ? 0 : -1}
         onClick={() => setMobileSidebarOpen(false)}
         className={cn(
-          "fixed inset-0 z-[54] bg-black/45 backdrop-blur-[1px] transition-opacity md:hidden",
+          "fixed inset-0 z-[54] bg-[var(--journal-scrim)] transition-opacity md:hidden",
           mobileSidebarOpen
             ? "pointer-events-auto opacity-100"
             : "pointer-events-none opacity-0",
         )}
       />
       <aside
+        inert={!mobileSidebarOpen}
         className={cn(
-          "fixed inset-y-0 left-0 z-[55] w-[min(300px,calc(100vw-3rem))] overflow-y-auto border-r border-border bg-card shadow-2xl transition-transform duration-300 dark:border-[var(--border-soft)] dark:bg-[var(--surface)] md:hidden",
+          "workspace-mobile fixed inset-y-0 left-0 z-[55] w-[min(300px,calc(100vw-3rem))] overflow-y-auto border-r border-border bg-card shadow-[var(--shadow-dialog)] transition-transform [transition-duration:var(--admin-motion-drawer)] dark:border-[var(--border-soft)] dark:bg-[var(--surface)] md:hidden",
           mobileSidebarOpen ? "translate-x-0" : "-translate-x-full",
         )}
       >
@@ -664,7 +658,7 @@ function AdminShellContent({ children }: { children: ReactNode }) {
       </aside>
 
       <div className="admin-main min-w-0">
-        <header className="sticky top-0 z-40 border-b border-border bg-card dark:border-[var(--border-soft)] dark:bg-[color-mix(in_srgb,var(--surface)_94%,transparent)]">
+        <header className="sticky top-0 z-40 border-b border-border bg-card">
           <div className="flex h-[60px] items-center gap-2 px-2 sm:px-4">
             <AdminTopBar
               breadcrumb={breadcrumb}
@@ -690,7 +684,7 @@ function AdminShellContent({ children }: { children: ReactNode }) {
           />
         </header>
 
-        <main className="admin-content min-w-0 p-4">
+        <div className="admin-content min-w-0 p-4">
           <div
             className={cn(
               "admin-content-inner mx-auto w-full",
@@ -701,7 +695,7 @@ function AdminShellContent({ children }: { children: ReactNode }) {
               {children}
             </AdminPageTransition>
           </div>
-        </main>
+        </div>
       </div>
 
       <AdminSettingsDrawer

@@ -20,6 +20,7 @@ import { AdminModal, ModalError } from "@/components/admin/AdminModal";
 import { AdminPage } from "@/components/admin/AdminPage";
 import { AdminTableToolbar } from "@/components/admin/AdminTableToolbar";
 import {
+  defaultTableSettings,
   type TableSettings,
   useTableSettings,
 } from "@/components/admin/DataTableToolbar";
@@ -46,10 +47,7 @@ const configColumnOptions = [
   { key: "actions", label: "操作", locked: true },
 ];
 const defaultSettings: TableSettings = {
-  bordered: true,
-  striped: false,
-  headerBackground: true,
-  density: "default",
+  ...defaultTableSettings,
   visibleColumns: configColumnOptions.map((column) => column.key),
 };
 const statusMap = {

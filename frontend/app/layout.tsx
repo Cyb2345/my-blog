@@ -9,10 +9,13 @@ import { ThemeProvider } from "@/components/theme/ThemeProvider";
 import { serverApiFetch } from "@/lib/serverApi";
 
 import "./globals.css";
+import "@/styles/journal.css";
+import "@/styles/workspace.css";
 
-import type { SiteConfig } from "@/types/blog";
+import type { NavigationItem, SiteConfig } from "@/types/blog";
 
 type RuntimeOptions = {
+  open_message?: boolean;
   default_theme?: "light" | "dark" | "system";
 };
 
@@ -40,20 +43,27 @@ export default async function RootLayout({
 }: {
   children: ReactNode;
 }) {
-  const runtime = await serverApiFetch<RuntimeOptions>("/site/runtime-options", {
-    default_theme: "system",
-  });
+  const [runtime, site, navigation] = await Promise.all([
+    serverApiFetch<RuntimeOptions>("/site/runtime-options", {}),
+    serverApiFetch<SiteConfig>("/site/config", {}),
+    serverApiFetch<NavigationItem[]>("/site/navigation", []),
+  ]);
   return (
     <html lang="zh-CN" data-scroll-behavior="smooth" suppressHydrationWarning>
       <body>
         <ThemeProvider defaultTheme={runtime.default_theme ?? "system"}>
           <ScrollManager />
           <div className="flex min-h-screen flex-col">
-            <Header />
+            <Header
+              siteName={site.site_name}
+              logo={site.frontend_nav_logo_url || site.site_logo_url}
+              navigation={navigation}
+              openMessage={runtime.open_message !== false}
+            />
             <main className="flex-1">
               <RouteTransition>{children}</RouteTransition>
             </main>
-            <Footer />
+            <Footer name={site.site_name} subtitle={site.site_subtitle} />
           </div>
         </ThemeProvider>
       </body>

@@ -13,6 +13,7 @@ import { AdminPage } from "@/components/admin/AdminPage";
 import { AdminSearchForm } from "@/components/admin/AdminSearchForm";
 import { AdminTableToolbar } from "@/components/admin/AdminTableToolbar";
 import {
+  defaultTableSettings,
   type TableSettings,
   useTableSettings,
 } from "@/components/admin/DataTableToolbar";
@@ -56,10 +57,7 @@ const categoryColumnOptions = [
   { key: "actions", label: "操作", locked: true },
 ];
 const defaultCategoryTableSettings: TableSettings = {
-  bordered: true,
-  striped: false,
-  headerBackground: true,
-  density: "default" as const,
+  ...defaultTableSettings,
   visibleColumns: categoryColumnOptions.map((column) => column.key),
 };
 
@@ -340,9 +338,14 @@ export default function AdminCategoriesPage() {
         ellipsis: true,
         hidden: !tableSettings.visibleColumns.includes("name"),
         render: (item) => (
-          <span className="font-bold text-[var(--color-text)]">
+          <Button
+            variant="link"
+            className="block min-h-0 max-w-full truncate p-0 text-left"
+            title={item.name}
+            onClick={() => openEditModal(item)}
+          >
             {item.name}
-          </span>
+          </Button>
         ),
       },
       {
@@ -381,8 +384,9 @@ export default function AdminCategoriesPage() {
       {
         key: "actions",
         title: "操作",
-        width: 150,
-        align: "right",
+        width: 128,
+        align: "center",
+        sticky: "right",
         hidden: !tableSettings.visibleColumns.includes("actions"),
         render: (item) => (
           <RowActions
@@ -451,7 +455,7 @@ export default function AdminCategoriesPage() {
         toolbar={
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap gap-2">
-              <Button type="button" variant="outline" onClick={openCreateModal}>
+              <Button type="button" variant="primary" onClick={openCreateModal}>
                 <Plus className="h-4 w-4" aria-hidden="true" />
                 新增
               </Button>

@@ -22,6 +22,7 @@ import {
   Settings,
   User,
 } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 
@@ -29,6 +30,8 @@ import {
   type AdminLocale,
   useAdminLayout,
 } from "@/components/admin/AdminLayoutContext";
+import { IconButton } from "@/components/ui/icon-button";
+import { Popover } from "@/components/ui/popover";
 import { adminRequest, clearToken } from "@/lib/auth";
 import { cn, getAssetUrl } from "@/lib/utils";
 import type { AdminUser, CommentItem } from "@/types/blog";
@@ -56,62 +59,6 @@ const quickGroups = [
   },
 ];
 
-function IconButton({
-  label,
-  active = false,
-  disabled = false,
-  onClick,
-  children,
-}: {
-  label: string;
-  active?: boolean;
-  disabled?: boolean;
-  onClick: () => void;
-  children: React.ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={disabled}
-      aria-label={label}
-      title={label}
-      className={cn(
-        "interactive relative grid h-9 w-9 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-55 dark:text-[var(--text-muted)] dark:hover:bg-[var(--hover)] dark:hover:text-[var(--text)]",
-        active &&
-          "bg-[color-mix(in_srgb,var(--admin-primary)_12%,transparent)] text-[var(--admin-primary)]",
-      )}
-    >
-      {children}
-    </button>
-  );
-}
-
-function Popover({
-  open,
-  className,
-  children,
-}: {
-  open: boolean;
-  className?: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div
-      className={cn(
-        "absolute top-[calc(100%+0.55rem)] z-[75] origin-top rounded-lg border border-border bg-card shadow-2xl transition-all duration-200 dark:border-[var(--border-soft)] dark:bg-[var(--surface-card)]",
-        open
-          ? "visible pointer-events-auto translate-y-0 scale-100 opacity-100"
-          : "invisible pointer-events-none -translate-y-1 scale-[0.98] opacity-0",
-        className,
-      )}
-      aria-hidden={!open}
-    >
-      {children}
-    </div>
-  );
-}
-
 function formatNotificationTime(value: string, locale: AdminLocale) {
   return new Intl.DateTimeFormat(locale, {
     month: "2-digit",
@@ -131,13 +78,16 @@ function UserAvatar({
     .slice(0, 1)
     .toUpperCase();
   return user?.avatar ? (
-    <img
+    <Image
+      width={40}
+      height={40}
+      unoptimized
       src={getAssetUrl(user.avatar)}
       alt=""
       className="h-full w-full object-cover"
     />
   ) : (
-    <span className="text-sm font-black">{label}</span>
+    <span className="text-sm font-semibold">{label}</span>
   );
 }
 
@@ -273,6 +223,9 @@ export function AdminTopBar({
       <div className="flex min-w-0 items-center gap-1">
         <div className="md:hidden">
           <IconButton
+            size="sm"
+            variant="ghost"
+            className="relative text-muted-foreground"
             label={mobileSidebarOpen ? t("关闭") : t("展开侧边栏")}
             active={mobileSidebarOpen}
             onClick={onToggleMobileSidebar}
@@ -283,6 +236,9 @@ export function AdminTopBar({
         {settings.showCollapse ? (
           <div className="hidden md:block">
             <IconButton
+              size="sm"
+              variant="ghost"
+              className="relative text-muted-foreground"
               label={sidebarCollapsed ? t("展开侧边栏") : t("收起侧边栏")}
               onClick={onToggleSidebar}
             >
@@ -296,6 +252,9 @@ export function AdminTopBar({
         ) : null}
         {settings.showReload ? (
           <IconButton
+            size="sm"
+            variant="ghost"
+            className="relative text-muted-foreground"
             label={t("刷新")}
             disabled={refreshing}
             onClick={onRefresh}
@@ -312,6 +271,9 @@ export function AdminTopBar({
 
         <div className="relative">
           <IconButton
+            size="sm"
+            variant="ghost"
+            className="relative text-muted-foreground"
             label={t("快捷页面")}
             active={openPanel === "quick"}
             onClick={() =>
@@ -322,7 +284,7 @@ export function AdminTopBar({
           </IconButton>
           <Popover
             open={openPanel === "quick"}
-            className="left-0 w-[min(620px,calc(100vw-2rem))] p-4"
+            className="workspace-popover top-[calc(100%+0.55rem)] left-0 w-[min(620px,calc(100vw-2rem))] p-4"
           >
             <div className="grid gap-5 sm:grid-cols-2">
               {quickGroups.map((group) => (
@@ -342,7 +304,7 @@ export function AdminTopBar({
                           <span className="grid h-9 w-9 place-items-center rounded-md bg-[color-mix(in_srgb,var(--admin-primary)_12%,transparent)] text-[var(--admin-primary)]">
                             <ItemIcon className="h-4 w-4" />
                           </span>
-                          <span className="text-sm font-black">
+                          <span className="text-sm font-semibold">
                             {t(item.label)}
                           </span>
                         </Link>
@@ -356,7 +318,7 @@ export function AdminTopBar({
                           <span className="grid h-9 w-9 place-items-center rounded-md bg-[color-mix(in_srgb,var(--admin-primary)_12%,transparent)] text-[var(--admin-primary)]">
                             <ItemIcon className="h-4 w-4" />
                           </span>
-                          <span className="text-sm font-black">
+                          <span className="text-sm font-semibold">
                             {t(item.label)}
                           </span>
                         </button>
@@ -388,8 +350,11 @@ export function AdminTopBar({
         ) : null}
       </div>
 
-      <div className="ml-auto flex shrink-0 items-center gap-0.5 rounded-full border border-border bg-muted/45 p-1 dark:border-[var(--border-soft)] dark:bg-[var(--bg-soft)]">
+      <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
         <IconButton
+          size="sm"
+          variant="ghost"
+          className="relative text-muted-foreground"
           label={fullscreen ? t("退出全屏") : t("进入全屏")}
           disabled={fullscreenTransition}
           onClick={() => void toggleFullscreen()}
@@ -403,6 +368,9 @@ export function AdminTopBar({
 
         <div className="relative">
           <IconButton
+            size="sm"
+            variant="ghost"
+            className="relative text-muted-foreground"
             label={t("消息通知")}
             active={openPanel === "notifications"}
             onClick={() => {
@@ -421,7 +389,7 @@ export function AdminTopBar({
           </IconButton>
           <Popover
             open={openPanel === "notifications"}
-            className="right-0 w-[min(390px,calc(100vw-1rem))] overflow-hidden"
+            className="workspace-popover top-[calc(100%+0.55rem)] right-0 w-[min(390px,calc(100vw-1rem))] overflow-hidden p-0"
           >
             <div className="flex items-center justify-between border-b border-border px-4 py-3 dark:border-[var(--border-soft)]">
               <div>
@@ -462,7 +430,7 @@ export function AdminTopBar({
                       </span>
                       <span className="min-w-0 flex-1">
                         <span className="flex items-center gap-2">
-                          <span className="truncate text-sm font-black">
+                          <span className="truncate text-sm font-semibold">
                             {t(
                               item.status === "pending" ? "新留言" : "留言管理",
                             )}
@@ -491,7 +459,7 @@ export function AdminTopBar({
             <button
               type="button"
               onClick={() => navigate("/admin/site/messages")}
-              className="min-h-11 w-full border-t border-border text-sm font-black text-[var(--admin-primary)] dark:border-[var(--border-soft)]"
+              className="min-h-11 w-full border-t border-border text-sm font-semibold text-[var(--admin-primary)] dark:border-[var(--border-soft)]"
             >
               {t("查看全部")}
             </button>
@@ -501,6 +469,9 @@ export function AdminTopBar({
         {settings.showLanguage ? (
           <div className="relative hidden sm:block">
             <IconButton
+              size="sm"
+              variant="ghost"
+              className="relative text-muted-foreground"
               label={t("语言切换")}
               active={openPanel === "language"}
               onClick={() =>
@@ -513,7 +484,7 @@ export function AdminTopBar({
             </IconButton>
             <Popover
               open={openPanel === "language"}
-              className="right-0 w-40 p-1"
+              className="workspace-popover top-[calc(100%+0.55rem)] right-0 w-40 p-1"
             >
               {(
                 [
@@ -544,6 +515,9 @@ export function AdminTopBar({
         ) : null}
 
         <IconButton
+          size="sm"
+          variant="ghost"
+          className="relative text-muted-foreground"
           label={t("设置中心")}
           onClick={() => {
             setOpenPanel(null);
@@ -559,7 +533,7 @@ export function AdminTopBar({
             onClick={() =>
               setOpenPanel((current) => (current === "user" ? null : "user"))
             }
-            className="ml-1 grid h-9 w-9 place-items-center overflow-hidden rounded-full bg-[var(--admin-primary)] text-white ring-2 ring-transparent hover:ring-[color-mix(in_srgb,var(--admin-primary)_35%,transparent)]"
+            className="ml-1 grid h-9 w-9 place-items-center overflow-hidden rounded-full bg-primary text-primary-foreground ring-2 ring-transparent hover:ring-[color-mix(in_srgb,var(--admin-primary)_35%,transparent)]"
             aria-label={t("用户菜单")}
             title={t("用户菜单")}
           >
@@ -567,14 +541,14 @@ export function AdminTopBar({
           </button>
           <Popover
             open={openPanel === "user"}
-            className="right-0 w-64 overflow-hidden"
+            className="workspace-popover top-[calc(100%+0.55rem)] right-0 w-64 overflow-hidden p-0"
           >
             <div className="flex items-center gap-3 border-b border-border p-4 dark:border-[var(--border-soft)]">
-              <span className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-full bg-[var(--admin-primary)] text-white">
+              <span className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-full bg-primary text-primary-foreground">
                 <UserAvatar user={user} />
               </span>
               <span className="min-w-0">
-                <span className="block truncate text-sm font-black">
+                <span className="block truncate text-sm font-semibold">
                   {user?.nickname || user?.username || "Admin"}
                 </span>
                 <span className="mt-0.5 block truncate text-xs font-bold text-muted-foreground dark:text-[var(--text-muted)]">
@@ -594,7 +568,7 @@ export function AdminTopBar({
               <button
                 type="button"
                 onClick={logout}
-                className="flex min-h-10 w-full items-center gap-3 rounded-md px-3 text-sm font-bold text-[var(--danger)] hover:bg-destructive/10 dark:hover:bg-destructive/100/10"
+                className="flex min-h-10 w-full items-center gap-3 rounded-md px-3 text-sm font-bold text-[var(--danger)] hover:bg-destructive/10"
               >
                 <LogOut className="h-4 w-4" />
                 {t("退出登录")}

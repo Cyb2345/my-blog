@@ -10,6 +10,7 @@ import {
   WandSparkles,
   X,
 } from "lucide-react";
+import Image from "next/image";
 import { FormEvent, useEffect, useState } from "react";
 
 import { AdminField } from "@/components/admin/AdminField";
@@ -25,9 +26,9 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { API_BASE_URL, adminRequest, adminUpload } from "@/lib/auth";
+import { adminRequest, adminUpload } from "@/lib/auth";
 import { normalizeYuqueMarkdown } from "@/lib/markdown";
-import { cn } from "@/lib/utils";
+import { cn, getPostCover } from "@/lib/utils";
 import type { Category, MediaAsset, Post, Tag } from "@/types/blog";
 
 type Props = {
@@ -46,13 +47,6 @@ const editorModes: Array<{
   { value: "preview", label: "预览", icon: Eye },
 ];
 
-const BACKEND_ORIGIN = API_BASE_URL.replace(/\/api\/v1$/, "");
-
-function resolveAssetUrl(url: string) {
-  if (url.startsWith("/uploads/")) return `${BACKEND_ORIGIN}${url}`;
-  return url;
-}
-
 export function PostEditor({ postId }: Props) {
   const navigate = useAdminViewTransitionNavigate();
   const [post, setPost] = useState<Post | null>(null);
@@ -62,7 +56,7 @@ export function PostEditor({ postId }: Props) {
   const [loading, setLoading] = useState(false);
   const [contentDraft, setContentDraft] = useState("");
   const [editorMode, setEditorMode] = useState<EditorMode>("split");
-  const [coverImage, setCoverImage] = useState("/images/blog-hero.png");
+  const [coverImage, setCoverImage] = useState("");
   const [categoryId, setCategoryId] = useState("");
   const [status, setStatus] = useState("draft");
   const [uploadingCover, setUploadingCover] = useState(false);
@@ -90,7 +84,7 @@ export function PostEditor({ postId }: Props) {
 
   useEffect(() => {
     setContentDraft(post?.content ?? "");
-    setCoverImage(post?.cover_image ?? "/images/blog-hero.png");
+    setCoverImage(post?.cover_image ?? "");
     setCategoryId(post?.category_id ? String(post.category_id) : "");
     setStatus(post?.status ?? "draft");
   }, [post]);
@@ -205,7 +199,7 @@ export function PostEditor({ postId }: Props) {
       slug: form.get("slug"),
       summary: form.get("summary") || null,
       content: contentDraft,
-      cover_image: coverImage || null,
+      cover_image: coverImage.trim() || null,
       status: form.get("status"),
       category_id: categoryValue ? Number(categoryValue) : null,
       tag_ids: selectedTags,
@@ -235,12 +229,12 @@ export function PostEditor({ postId }: Props) {
   const showPreview = editorMode === "preview" || editorMode === "split";
 
   return (
-    <Card className="motion-panel">
+    <Card className="workspace-panel">
       <CardContent className="p-5">
         <form
           key={post?.id ?? "new"}
           onSubmit={handleSubmit}
-          className="grid gap-5"
+          className="workspace-editor grid grid-cols-1 gap-5"
         >
           {error ? (
             <p className="motion-notice rounded-md bg-destructive/10 px-3 py-2 text-sm font-bold text-destructive">
@@ -252,131 +246,145 @@ export function PostEditor({ postId }: Props) {
               <Input name="title" required defaultValue={post?.title ?? ""} />
             </AdminField>
             <AdminField label="Slug">
-              <Input name="slug" required defaultValue={post?.slug ?? ""} />
+              <Input
+                name="slug"
+                placeholder="例如 docker-build-stages"
+                required
+                defaultValue={post?.slug ?? ""}
+              />
             </AdminField>
           </div>
-          <AdminField label="摘要">
-            <Textarea
-              name="summary"
-              rows={3}
-              defaultValue={post?.summary ?? ""}
-            />
-          </AdminField>
-          <div className="grid gap-4 md:grid-cols-3">
-            <AdminField label="封面图">
-              <div className="grid gap-2">
-                <Input
-                  name="cover_image"
-                  value={coverImage}
-                  onChange={(event) => setCoverImage(event.target.value)}
-                />
-                <div className="flex flex-wrap gap-2">
-                  <label
-                    className={cn(
-                      buttonVariants({ variant: "secondary", size: "default" }),
-                      "cursor-pointer",
-                    )}
-                  >
-                    <Upload className="h-4 w-4" aria-hidden="true" />
-                    {uploadingCover ? "上传中..." : "上传封面"}
-                    <input
-                      type="file"
-                      accept="image/jpeg,image/png,image/webp"
-                      className="sr-only"
-                      onChange={(event) =>
-                        void uploadCover(event.target.files?.[0] ?? null)
-                      }
-                      disabled={uploadingCover}
-                    />
-                  </label>
-                  {coverImage ? (
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      onClick={() => setCoverImage("")}
-                    >
-                      <X className="h-4 w-4" aria-hidden="true" />
-                      清空
-                    </Button>
-                  ) : null}
-                </div>
-                <UploadProgress item={coverUploadProgress} />
-                {coverImage ? (
-                  <div className="overflow-hidden rounded-md border border-border bg-muted">
-                    <img
-                      src={resolveAssetUrl(coverImage)}
-                      alt="文章封面预览"
-                      className="aspect-[16/9] w-full object-cover"
-                    />
-                  </div>
+          <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(16rem,1fr)_minmax(0,2.5fr)]">
+            <div className="grid min-w-0 gap-2">
+              <span className="text-sm font-bold">封面图</span>
+              <div className="relative grid h-36 place-items-center overflow-hidden rounded-md border border-dashed border-border bg-muted text-muted-foreground">
+                {/^(?:\/(?!\/)|https?:\/\/[^/\s]+)\S*$/i.test(
+                  coverImage.trim(),
+                ) ? (
+                  <Image
+                    src={getPostCover({
+                      id: postId ?? 1,
+                      cover_image: coverImage.trim(),
+                    })}
+                    fill
+                    unoptimized
+                    alt="文章封面预览"
+                    className="object-cover"
+                  />
                 ) : (
-                  <div className="grid aspect-[16/9] place-items-center rounded-md border border-dashed border-border bg-muted text-muted-foreground">
-                    <ImageIcon className="h-6 w-6" aria-hidden="true" />
-                  </div>
+                  <ImageIcon aria-hidden="true" />
                 )}
               </div>
-            </AdminField>
-            <AdminField label="分类">
-              <CustomSelect
-                name="category_id"
-                value={categoryId}
-                onChange={setCategoryId}
-                options={[
-                  { label: "未分类", value: "" },
-                  ...categories.map((category) => ({
-                    label: category.name,
-                    value: String(category.id),
-                  })),
-                ]}
+              <Input
+                name="cover_image"
+                aria-label="封面图地址"
+                placeholder="可填写图片地址或上传封面"
+                value={coverImage}
+                onChange={(event) => setCoverImage(event.target.value)}
               />
-            </AdminField>
-            <AdminField label="状态">
-              <CustomSelect
-                name="status"
-                value={status}
-                onChange={setStatus}
-                options={[
-                  { label: "草稿", value: "draft" },
-                  { label: "发布", value: "published" },
-                ]}
+              <div className="flex flex-wrap gap-2">
+                <label
+                  className={cn(
+                    buttonVariants({ variant: "secondary", size: "default" }),
+                    "cursor-pointer",
+                  )}
+                >
+                  <Upload className="h-4 w-4" aria-hidden="true" />
+                  {uploadingCover ? "上传中..." : "上传封面"}
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    className="sr-only"
+                    onChange={(event) =>
+                      void uploadCover(event.target.files?.[0] ?? null)
+                    }
+                    disabled={uploadingCover}
+                  />
+                </label>
+                {coverImage ? (
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    onClick={() => setCoverImage("")}
+                  >
+                    <X className="h-4 w-4" aria-hidden="true" />
+                    清空
+                  </Button>
+                ) : null}
+              </div>
+              <UploadProgress item={coverUploadProgress} />
+            </div>
+            <div className="grid min-w-0 gap-4">
+              <Textarea
+                label="摘要"
+                name="summary"
+                rows={3}
+                defaultValue={post?.summary ?? ""}
               />
-            </AdminField>
-          </div>
-          <div>
-            <p className="mb-2 text-sm font-bold text-foreground">标签</p>
-            <div className="flex flex-wrap gap-2">
-              {tags.map((tag) => (
-                <Checkbox
-                  key={tag.id}
-                  name="tag_ids"
-                  value={String(tag.id)}
-                  defaultChecked={selectedTagIds.has(tag.id)}
-                  label={tag.name}
-                  className="rounded-md bg-muted px-3 py-2 text-foreground"
-                />
-              ))}
+              <div className="grid items-start gap-4 sm:grid-cols-2">
+                <AdminField label="分类">
+                  <CustomSelect
+                    name="category_id"
+                    value={categoryId}
+                    onChange={setCategoryId}
+                    options={[
+                      { label: "未分类", value: "" },
+                      ...categories.map((category) => ({
+                        label: category.name,
+                        value: String(category.id),
+                      })),
+                    ]}
+                  />
+                </AdminField>
+                <AdminField label="状态">
+                  <CustomSelect
+                    name="status"
+                    value={status}
+                    onChange={setStatus}
+                    options={[
+                      { label: "草稿", value: "draft" },
+                      { label: "发布", value: "published" },
+                    ]}
+                  />
+                </AdminField>
+              </div>
+              <div>
+                <p className="mb-2 text-sm font-bold text-foreground">标签</p>
+                <div className="flex flex-wrap gap-2">
+                  {tags.map((tag) => (
+                    <Checkbox
+                      key={tag.id}
+                      name="tag_ids"
+                      value={String(tag.id)}
+                      defaultChecked={selectedTagIds.has(tag.id)}
+                      label={tag.name}
+                      className="rounded-md bg-muted px-3 py-2 text-foreground"
+                    />
+                  ))}
+                </div>
+              </div>
             </div>
           </div>
-          <AdminField label="Markdown 正文">
-            <div className="overflow-hidden rounded-lg border border-border bg-muted/70">
+          <div className="grid grid-cols-1 gap-2">
+            <span className="text-sm font-semibold">Markdown 正文</span>
+            <div className="overflow-hidden rounded-lg border border-border bg-muted">
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-card px-3 py-2">
                 <div className="inline-flex rounded-md bg-muted p-1">
                   {editorModes.map((mode) => {
                     const Icon = mode.icon;
                     return (
-                      <button
+                      <Button
                         key={mode.value}
-                        type="button"
+                        variant={
+                          editorMode === mode.value ? "outline" : "ghost"
+                        }
+                        size="sm"
+                        aria-pressed={editorMode === mode.value}
                         onClick={() => setEditorMode(mode.value)}
-                        className={cn(
-                          "inline-flex min-h-9 items-center gap-2 rounded-md px-3 text-sm font-black text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground",
-                          editorMode === mode.value &&
-                            "bg-background text-primary shadow-sm",
-                        )}
                       >
                         <Icon className="h-4 w-4" aria-hidden="true" />
                         {mode.label}
-                      </button>
+                      </Button>
                     );
                   })}
                 </div>
@@ -426,15 +434,16 @@ export function PostEditor({ postId }: Props) {
                 {showEditor ? (
                   <Textarea
                     name="content"
+                    aria-label="Markdown 正文"
                     required
                     rows={22}
                     value={contentDraft}
                     onChange={(event) => setContentDraft(event.target.value)}
-                    className="min-h-[32rem] resize-y border-0 bg-background px-4 py-4 font-mono text-sm leading-7 text-foreground outline-none ring-[var(--admin-focus-ring)] focus:ring-4"
+                    className="min-h-[32rem] resize-y border-0 bg-card px-4 py-4 font-mono text-sm leading-7 text-foreground outline-none ring-[var(--admin-focus-ring)] focus:ring-4"
                   />
                 ) : null}
                 {showPreview ? (
-                  <div className="markdown-editor-preview min-h-[32rem] overflow-auto border-t border-border bg-background px-5 py-4 lg:border-l lg:border-t-0">
+                  <div className="markdown-editor-preview min-h-[32rem] overflow-auto border-t border-border bg-card px-5 py-4 lg:border-l lg:border-t-0">
                     {contentDraft.trim() ? (
                       <MarkdownView content={contentDraft} />
                     ) : (
@@ -446,7 +455,7 @@ export function PostEditor({ postId }: Props) {
                 ) : null}
               </div>
             </div>
-          </AdminField>
+          </div>
           <div className="flex flex-wrap gap-3">
             <Button type="submit" disabled={loading}>
               <Save className="h-4 w-4" aria-hidden="true" />

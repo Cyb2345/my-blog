@@ -3,12 +3,7 @@ import type { HTMLAttributes } from "react";
 import { cn } from "@/lib/utils";
 
 export type TagVariant =
-  | "neutral"
-  | "primary"
-  | "success"
-  | "warning"
-  | "danger"
-  | "info";
+  "neutral" | "primary" | "success" | "warning" | "danger" | "info";
 
 const variants: Record<TagVariant, string> = {
   neutral:
@@ -30,7 +25,7 @@ export function Tag({ className, variant = "neutral", ...props }: TagProps) {
   return (
     <span
       className={cn(
-        "inline-flex max-w-full items-center gap-1 rounded-md px-2 py-1 text-xs font-black ring-1",
+        "inline-flex max-w-full items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold",
         variants[variant],
         className,
       )}

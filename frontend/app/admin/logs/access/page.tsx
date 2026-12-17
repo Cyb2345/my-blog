@@ -12,6 +12,7 @@ import { AdminPage } from "@/components/admin/AdminPage";
 import { AdminSearchForm } from "@/components/admin/AdminSearchForm";
 import { AdminTableToolbar } from "@/components/admin/AdminTableToolbar";
 import {
+  defaultTableSettings,
   type TableSettings,
   useTableSettings,
 } from "@/components/admin/DataTableToolbar";
@@ -67,10 +68,8 @@ const accessLogColumnOptions = [
   { key: "actions", label: "操作", locked: true },
 ];
 const defaultAccessLogTableSettings: TableSettings = {
-  bordered: true,
+  ...defaultTableSettings,
   striped: true,
-  headerBackground: true,
-  density: "default",
   visibleColumns: accessLogColumnOptions.map((column) => column.key),
 };
 

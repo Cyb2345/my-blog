@@ -13,6 +13,7 @@ import { AdminPage } from "@/components/admin/AdminPage";
 import { AdminTableToolbar } from "@/components/admin/AdminTableToolbar";
 import { CustomSelect } from "@/components/admin/CustomSelect";
 import {
+  defaultTableSettings,
   type TableSettings,
   useTableSettings,
 } from "@/components/admin/DataTableToolbar";
@@ -39,10 +40,7 @@ const columnOptions = [
   { key: "actions", label: "操作", locked: true },
 ];
 const defaultSettings: TableSettings = {
-  bordered: true,
-  striped: false,
-  headerBackground: true,
-  density: "default",
+  ...defaultTableSettings,
   visibleColumns: columnOptions.map((column) => column.key),
 };
 

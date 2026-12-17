@@ -43,12 +43,13 @@ export function Popover({ open, className, ...props }: PopoverProps) {
   return (
     <div
       className={cn(
-        "absolute z-40 min-w-44 origin-top-right rounded-lg border border-border bg-popover p-2 text-popover-foreground shadow-[var(--shadow-popover)] transition-all duration-[var(--motion-normal)]",
+        "absolute z-40 min-w-44 origin-top-right rounded-lg border border-border bg-popover p-2 text-popover-foreground shadow-[var(--shadow-popover)] transition-all [transition-duration:var(--motion-normal)]",
         open
           ? "visible pointer-events-auto translate-y-0 scale-100 opacity-100"
           : "invisible pointer-events-none -translate-y-1 scale-[0.98] opacity-0",
         className,
       )}
+      inert={!open}
       aria-hidden={!open}
       {...props}
     />
