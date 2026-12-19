@@ -25,14 +25,22 @@ set -eu
 echo "$* | ${BACKEND_IMAGE:-} | ${FRONTEND_IMAGE:-} | ${PUBLIC_API_BASE_URL:-}" >> "$TEST_LOG"
 if [[ $1 == inspect ]]; then
   case "$3" in
-    *Config.Image*) echo "old-$4:previous" ;;
+    *Config.Image*)
+      if [[ $TEST_MODE == frontend-only ]]; then
+        echo "ghcr.io/example/blog/${4#blog-}:$OLD_SHA"
+      else
+        echo "old-$4:previous"
+      fi ;;
+    *Mounts*) echo "${MOUNTED:-}" ;;
+    *Health.Status*) echo healthy ;;
   esac
 elif [[ $1 == compose ]]; then
   case " $* " in
     *" up "*)
-      if [[ ${TEST_MODE:-} == health-failure && $* == *"--wait"* && $* != *"--pull never"* ]]; then exit 1; fi ;;
+      if [[ ${TEST_MODE:-} == health-failure && $* == *"--wait"* && $FRONTEND_IMAGE != old-* ]]; then exit 1; fi ;;
   esac
 elif [[ $1 == image && $2 == inspect ]]; then
+  if [[ $3 == -f ]]; then echo test-id; fi
   if [[ ${TEST_MODE:-} == missing-image && $3 == *"/frontend:"* ]]; then exit 1; fi
 elif [[ $1 == login ]]; then
   cat >/dev/null
@@ -70,7 +78,7 @@ CONF
   else
     [[ $result != 0 && ! -f "$root/current-sha" ]]
     if [[ $mode == health-failure ]]; then
-      grep -q 'up -d --no-build --pull never.*old-blog-backend:previous.*old-blog-frontend:previous' "$TEST_LOG"
+      grep -q 'up -d --no-build .*--pull never.*old-blog-backend:previous.*old-blog-frontend:previous' "$TEST_LOG"
       [[ $(grep -c ' up ' "$TEST_LOG") == 3 ]]
     else
       ! grep -q ' up ' "$TEST_LOG"
@@ -84,3 +92,81 @@ done
 grep -q -- '--preferred-profile shortlived' scripts/deploy/renew-ip-certificate.sh
 grep -q -- '--ip-address "$PUBLIC_IP"' scripts/deploy/renew-ip-certificate.sh
 echo "PASS: IP certificate renewal configuration"
+
+export TEST_MODE=frontend-only TEST_LOG="$work/frontend-only.log" OLD_SHA="$sha"
+root="$work/success"
+export MOUNTED="$root/releases/$sha/traefik-dynamic"
+next=abcdef0123456789abcdef0123456789abcdef01
+bash scripts/deploy/deploy.sh "$root" ghcr.io/example/blog "$next" "$sha" "$next"
+[[ $(cat "$root/current-sha") == "$next" ]]
+[[ "$root/releases/$next/traefik-dynamic" -ef "$MOUNTED" ]]
+grep -q -- "--no-deps frontend .*backend:$sha .*frontend:$next" "$TEST_LOG"
+[[ $(grep -c ' up ' "$TEST_LOG") == 1 ]]
+if grep -q 'restart traefik' "$TEST_LOG"; then exit 1; fi
+echo "PASS: frontend-only deployment"
+
+# No network access: simulate one missed frontend release followed by a docs push.
+cat > "$work/bin/ssh" <<'MOCK'
+#!/usr/bin/env bash
+cat "$TEST_STATE"
+MOCK
+chmod +x "$work/bin/ssh"
+mkdir -p "$work/repo/"{backend,frontend,scripts}
+ln -s "$repo/scripts/deploy" "$work/repo/scripts/deploy"
+cd "$work/repo"
+git init -q
+git config user.email test@example.com
+git config user.name test
+touch backend/app frontend/app
+git add .
+git commit -qm initial
+previous=$(git rev-parse HEAD)
+echo change > frontend/app
+git commit -qam missed
+echo docs > README
+git add README
+git commit -qm docs
+export SERVER_HOST=example.com SERVER_USER=test SERVER_SSH_KEY=test SERVER_KNOWN_HOSTS=test
+export DEPLOY_PATH=/opt/test IMAGE_PREFIX=ghcr.io/example/blog API_URL=https://example.com/api
+export TEST_STATE="$work/state" GITHUB_OUTPUT="$work/output"
+export GITHUB_SHA=$(git rev-parse HEAD)
+printf '%s\n' "$previous" "$IMAGE_PREFIX/backend:$previous" "$IMAGE_PREFIX/frontend:$previous" "$API_URL" > "$TEST_STATE"
+bash scripts/deploy/plan.sh
+grep -qx "backend_sha=$previous" "$GITHUB_OUTPUT"
+grep -qx "frontend_sha=$GITHUB_SHA" "$GITHUB_OUTPUT"
+echo "PASS: include changes from a missed release"
+: > "$GITHUB_OUTPUT"
+: > "$TEST_STATE"
+bash scripts/deploy/plan.sh
+grep -qx "backend_sha=$GITHUB_SHA" "$GITHUB_OUTPUT"
+grep -qx "frontend_sha=$GITHUB_SHA" "$GITHUB_OUTPUT"
+echo "PASS: clean server"
+
+# Simulate the SSH transport. Only frontend is missing; force its registry pull to fail.
+cd "$repo"
+cat > "$work/bin/ssh" <<'MOCK'
+#!/usr/bin/env bash
+set -eu
+cmd=${!#}
+echo "$cmd" >> "$TEST_LOG"
+case "$cmd" in
+  mktemp*) echo /tmp/my-blog.test ;;
+  tar*) cat >/dev/null ;;
+  "docker image inspect -f"*) echo "test-id" ;;
+  "docker image inspect "*frontend:*) exit 1 ;;
+  *pull.sh*) cat >/dev/null; exit 1 ;;
+esac
+MOCK
+cat > "$work/bin/rsync" <<'MOCK'
+#!/usr/bin/env bash
+echo "rsync $*" >> "$TEST_LOG"
+MOCK
+chmod +x "$work/bin/rsync"
+export TEST_LOG="$work/transfer.log" GITHUB_EVENT_NAME=push
+export GHCR_USER=test GHCR_TOKEN=test BACKEND_SHA=$previous FRONTEND_SHA=$GITHUB_SHA
+bash scripts/deploy/remote.sh
+grep -q 'rsync .*--no-whole-file .*frontend.tar' "$TEST_LOG"
+grep -q "docker load -i .*frontend.tar" "$TEST_LOG"
+grep -q "deploy.sh .*'$previous' '$GITHUB_SHA'" "$TEST_LOG"
+[[ $(grep -c '^rsync ' "$TEST_LOG") == 1 ]]
+echo "PASS: single-image SSH fallback"

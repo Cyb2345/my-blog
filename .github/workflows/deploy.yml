@@ -22,33 +22,54 @@ jobs:
       packages: write
     outputs:
       image_prefix: ${{ steps.images.outputs.prefix }}
+      backend_sha: ${{ steps.plan.outputs.backend_sha || github.sha }}
+      frontend_sha: ${{ steps.plan.outputs.frontend_sha || github.sha }}
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
         with:
           persist-credentials: false
+          fetch-depth: 0
       - name: Validate deployment scripts
         run: |
           for script in scripts/deploy/*.sh; do bash -n "$script"; done
           bash scripts/deploy/test-deploy.sh
-      - name: Build and publish immutable images
+      - name: Compare sources with the deployed release
+        id: plan
+        if: github.event_name == 'push' && github.ref == 'refs/heads/schadcn' && vars.ENABLE_AUTO_DEPLOY == 'true'
+        env:
+          SERVER_HOST: ${{ secrets.SERVER_HOST }}
+          SERVER_USER: ${{ secrets.SERVER_USER }}
+          SERVER_PORT: ${{ secrets.SERVER_PORT || '22' }}
+          SERVER_SSH_KEY: ${{ secrets.SERVER_SSH_KEY }}
+          SERVER_KNOWN_HOSTS: ${{ secrets.SERVER_KNOWN_HOSTS }}
+          DEPLOY_PATH: ${{ vars.DEPLOY_PATH || '/opt/my-blog' }}
+          API_URL: ${{ vars.DEPLOY_API_BASE_URL }}
+        run: IMAGE_PREFIX="ghcr.io/${GITHUB_REPOSITORY,,}" bash scripts/deploy/plan.sh
+      - name: Build and publish changed images
         id: images
         env:
+          BACKEND_SHA: ${{ steps.plan.outputs.backend_sha || github.sha }}
+          FRONTEND_SHA: ${{ steps.plan.outputs.frontend_sha || github.sha }}
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           API_URL: ${{ vars.DEPLOY_API_BASE_URL }}
         run: |
           set -euo pipefail
-          : "${API_URL:?Set the NEXT_PUBLIC_API_BASE_URL repository variable}"
+          : "${API_URL:?Set the DEPLOY_API_BASE_URL repository variable}"
           prefix="ghcr.io/${GITHUB_REPOSITORY,,}"
           echo "prefix=$prefix" >> "$GITHUB_OUTPUT"
           printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          # Sequential builds limit peak memory on the hosted runner too.
-          docker build --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
-            -t "$prefix/backend:$GITHUB_SHA" ./backend
-          docker build --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
-            --build-arg "NEXT_PUBLIC_API_BASE_URL=$API_URL" \
-            -t "$prefix/frontend:$GITHUB_SHA" ./frontend
-          docker push "$prefix/backend:$GITHUB_SHA"
-          docker push "$prefix/frontend:$GITHUB_SHA"
+          for service in backend frontend; do
+            ref=$BACKEND_SHA
+            args=()
+            if [[ $service == frontend ]]; then
+              ref=$FRONTEND_SHA
+              args+=(--build-arg "NEXT_PUBLIC_API_BASE_URL=$API_URL")
+            fi
+            [[ $ref == "$GITHUB_SHA" ]] || continue
+            docker build --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
+              "${args[@]}" -t "$prefix/$service:$ref" "./$service"
+            docker push "$prefix/$service:$ref"
+          done
       - name: Registry logout
         if: always()
         run: docker logout ghcr.io
@@ -57,7 +78,7 @@ jobs:
     needs: build
     if: github.ref == 'refs/heads/schadcn' && vars.ENABLE_AUTO_DEPLOY == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 40
     permissions:
       contents: read
       packages: read
@@ -74,6 +95,8 @@ jobs:
           SERVER_KNOWN_HOSTS: ${{ secrets.SERVER_KNOWN_HOSTS }}
           DEPLOY_PATH: ${{ vars.DEPLOY_PATH || '/opt/my-blog' }}
           IMAGE_PREFIX: ${{ needs.build.outputs.image_prefix }}
+          BACKEND_SHA: ${{ needs.build.outputs.backend_sha }}
+          FRONTEND_SHA: ${{ needs.build.outputs.frontend_sha }}
           GHCR_USER: ${{ github.actor }}
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: bash scripts/deploy/remote.sh

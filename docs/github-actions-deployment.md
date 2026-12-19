@@ -2,7 +2,7 @@
 
 ## 部署链路
 
-推送到 `schadcn` 后，GitHub 托管 runner 顺序构建后端与前端镜像，按完整提交 SHA 推送到 GHCR，再通过 SSH 将该 SHA 部署到目标服务器。服务器不执行源码构建。
+推送到 `schadcn` 后，GitHub Actions 比较服务器最后成功发布的 `current-sha`、正在运行的应用镜像版本和本次提交，只构建变更的服务。上一次失败或跳过的推送也会纳入比较。首次部署、版本缺失时重新构建相应镜像；前端 API 地址变化时重建前端。手动触发工作流可重建并拉取两个应用镜像。服务器不执行源码构建。
 
 当前入口使用服务器 IP 的可信 HTTPS 证书：
 
@@ -26,7 +26,7 @@ Traefik 监听 80/443 端口。80 端口保留 Certbot HTTP-01 校验路径，�
 
 PostgreSQL、Prometheus、上传目录、ACME 校验目录和 Let's Encrypt 证书使用固定命名卷。PostgreSQL 与监控端口不映射到公网；只有 Traefik 的 80/443 端口对外提供服务。Prometheus 默认保留 15 天、最多 512MB 数据，以适配小内存服务器。
 
-基础镜像需提前存在于目标服务器。GitHub 托管 runner 拉取本项目的 GHCR 前后端镜像和固定架构的 Certbot 镜像，并通过已校验的 SSH 连接压缩传输到目标服务器，避免目标网络访问 Docker Hub 或 GHCR 不稳定时影响日常发布。
+除 Certbot 和应用外，基础镜像需提前存在于服务器。服务器需要 Docker Compose、GNU timeout、flock、rsync 和可写的 `/dev/shm`。备用传输需要为单个服务的新旧镜像归档留出临时空间。
 
 ## 服务器文件
 
@@ -98,12 +98,11 @@ Repository Variables：
 
 部署脚本会：
 
-1. GitHub runner 使用短期令牌登录 GHCR，并拉取当前完整 SHA 的前后端镜像。
-2. runner 将镜像压缩后经已校验的 SSH 连接导入目标服务器。
-3. 校验完整 SHA、服务器配置、基础镜像和应用镜像。
-4. 启动 HTTP-01 响应服务，签发或复用当前 IP 的短期证书并让 Traefik 加载。
-5. 执行 Alembic migration 并等待 PostgreSQL、后端、前端健康检查。
-6. 成功后写入 `current-sha`；失败时恢复上一次前后端镜像。
+1. runner 将变更的镜像按完整提交 SHA 推送到 GHCR。未变更的服务沿用原镜像标签。
+2. 服务器复用已有镜像，缺失时由 Docker 拉取缺少的层。GHCR 只读短期令牌经已验证的 SSH 标准输入传递，临时登录配置放在内存中，拉取结束后删除。已有 Certbot 不重复传输。
+3. 直拉失败时，runner 只导出失败的服务，使用服务器现有镜像归档作为 rsync 差异比较基础，传输差异并校验导入后的镜像 ID。无可用基础时传输该镜像全量。
+4. 后端版本、基础配置和证书挂载未变且后端健康时，只协调前端容器，不重启代理或数据库。其他情况按完整 Compose 流程启动服务并检查证书。
+5. 健康检查通过才更新 `current-sha`，各服务的实际标签记录在 `releases/<SHA>/images.env`。增量发布可能链接先前版本的 `traefik-dynamic`，勿删除正在挂载的版本目录。应用启动检查失败时尝试恢复原镜像。
 
 回滚只切换应用镜像，不回滚数据库 migration。服务器不会自动 prune 镜像或删除卷。
 
