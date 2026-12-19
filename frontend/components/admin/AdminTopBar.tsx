@@ -287,7 +287,7 @@ export function AdminTopBar({
           </IconButton>
           <Popover
             open={openPanel === "quick"}
-            className="workspace-popover top-[calc(100%+0.55rem)] left-0 w-[min(620px,calc(100vw-2rem))] p-4"
+            className="workspace-popover workspace-quick-menu top-[calc(100%+0.55rem)] left-0 w-[min(620px,calc(100vw-2rem))] p-4"
           >
             <div className="grid gap-5 sm:grid-cols-2">
               {quickGroups.map((group) => (

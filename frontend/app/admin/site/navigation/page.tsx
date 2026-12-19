@@ -283,16 +283,7 @@ export default function AdminNavigationPage() {
   );
 
   return (
-    <AdminPage
-      title="导航配置"
-      description="管理前台导航入口、打开方式和显示状态。"
-      actions={
-        <Button type="button" onClick={() => openModal({ mode: "create" })}>
-          <Plus className="size-4" aria-hidden="true" />
-          新增
-        </Button>
-      }
-    >
+    <AdminPage>
       {error ? <Notice variant="error">{error}</Notice> : null}
       {notice ? <Notice variant="success">{notice}</Notice> : null}
 
@@ -304,6 +295,12 @@ export default function AdminNavigationPage() {
         loading={loading}
         emptyText="暂无导航数据"
         minWidth={860}
+        actions={
+          <Button type="button" onClick={() => openModal({ mode: "create" })}>
+            <Plus className="size-4" aria-hidden="true" />
+            新增
+          </Button>
+        }
         toolbar={
           <AdminTableToolbar
             settings={settings}

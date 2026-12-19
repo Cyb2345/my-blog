@@ -69,20 +69,6 @@ export default function AdminDashboardPage() {
   }, [request]);
   return (
     <AdminPage>
-      <Card className="workspace-welcome">
-        <div className="journal-kicker">Studio</div>
-        <h1>创作工作台</h1>
-        <div className="flex flex-wrap gap-3">
-          <LinkButton href="/admin/posts/new" variant="inverse">
-            <PenLine />
-            新建文章
-          </LinkButton>
-          <LinkButton href="/" variant="glass">
-            查看博客
-            <ArrowUpRight />
-          </LinkButton>
-        </div>
-      </Card>
       {failed && (
         <div
           role="alert"
@@ -120,15 +106,18 @@ export default function AdminDashboardPage() {
       </div>
       <div className="grid min-w-0 grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1.85fr)_minmax(16rem,1fr)]">
         <Card className="workspace-panel">
-          <CardHeader className="flex items-center justify-between">
+          <CardHeader className="flex flex-wrap items-center justify-between gap-2">
             <CardTitle>文章速览</CardTitle>
-            <Link
-              href="/admin/content/posts"
-              className="inline-flex items-center gap-2 text-sm text-primary"
-            >
-              全部文章
-              <ArrowRight size={16} />
-            </Link>
+            <div className="flex flex-wrap items-center gap-2">
+              <LinkButton href="/admin/posts/new" size="sm">
+                <PenLine />
+                新建文章
+              </LinkButton>
+              <LinkButton href="/admin/content/posts" variant="text" size="sm">
+                全部文章
+                <ArrowRight />
+              </LinkButton>
+            </div>
           </CardHeader>
           <div className="workspace-links">
             {posts?.map((post) => (
@@ -163,8 +152,12 @@ export default function AdminDashboardPage() {
           </div>
         </Card>
         <Card className="workspace-panel">
-          <CardHeader>
+          <CardHeader className="flex flex-wrap items-center justify-between gap-2">
             <CardTitle>站点资源</CardTitle>
+            <LinkButton href="/" variant="text" size="sm">
+              查看博客
+              <ArrowUpRight />
+            </LinkButton>
           </CardHeader>
           <div className="workspace-links">
             {resources.map(([key, label, Icon, href]) => (

@@ -391,10 +391,7 @@ export default function AdminFileConfigPage() {
   );
 
   return (
-    <AdminPage
-      title="文件配置"
-      description="管理本地、Cloudflare R2 和 S3 Compatible 存储配置。"
-    >
+    <AdminPage>
       {error ? <Notice variant="error">{error}</Notice> : null}
       {notice ? <Notice variant="success">{notice}</Notice> : null}
 
@@ -406,28 +403,28 @@ export default function AdminFileConfigPage() {
         loading={loading}
         emptyText="暂无文件配置"
         minWidth={1140}
+        actions={
+          <Button
+            type="button"
+            variant="ghost"
+            onClick={() => openModal({ mode: "create" })}
+          >
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            新增
+          </Button>
+        }
         toolbar={
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <Button
-              type="button"
-              variant="ghost"
-              onClick={() => openModal({ mode: "create" })}
-            >
-              <Plus className="h-4 w-4" aria-hidden="true" />
-              新增
-            </Button>
-            <AdminTableToolbar
-              settings={settings}
-              onSettingsChange={setSettings}
-              columns={configColumnOptions}
-              onRefresh={() => void load()}
-              refreshing={loading}
-              enableRefresh
-              enableDensity
-              enableColumns
-              enableStyle
-            />
-          </div>
+          <AdminTableToolbar
+            settings={settings}
+            onSettingsChange={setSettings}
+            columns={configColumnOptions}
+            onRefresh={() => void load()}
+            refreshing={loading}
+            enableRefresh
+            enableDensity
+            enableColumns
+            enableStyle
+          />
         }
       />
 

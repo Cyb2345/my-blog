@@ -71,11 +71,17 @@ rg "AdminDataTable|StatusTag|RowActions|DeleteConfirm|AdminSearchForm" frontend/
 ## 示例
 
 ```tsx
-<AdminPage title="友链管理" description="管理前台友链展示">
-  <AdminSearchForm onSearch={handleSearch} onReset={handleReset}>
+<AdminPage>
+  <AdminSearchForm onSubmit={handleSearch} onReset={handleReset}>
     <Input label="友链名称" value={name} onChange={setName} />
     <Select label="状态" value={status} onChange={setStatus} options={statusOptions} />
   </AdminSearchForm>
-  <AdminDataTable columns={columns} data={items} rowKey="id" />
+  <AdminDataTable
+    columns={columns}
+    data={items}
+    rowKey="id"
+    actions={listActions}
+    toolbar={<AdminTableToolbar settings={settings} onSettingsChange={setSettings} columns={columnOptions} />}
+  />
 </AdminPage>
 ```

@@ -217,7 +217,7 @@ export default function AdminOperationLogsPage() {
   );
 
   return (
-    <AdminPage title="操作日志" description="查看和清理后台接口操作记录。">
+    <AdminPage>
       {error ? <Notice variant="error">{error}</Notice> : null}
       {notice ? <Notice variant="success">{notice}</Notice> : null}
 

@@ -390,7 +390,7 @@ function AdminShellContent({ children }: { children: ReactNode }) {
   const viewTransitionNavigate = useAdminViewTransitionNavigate();
   const pathname = usePathname();
   const current = normalizeAdminPath(pathname);
-  const { settings, updateSetting } = useAdminLayout();
+  const { settings, updateSetting, t } = useAdminLayout();
   const [ready, setReady] = useState(false);
   const [sections, setSections] = useState<AdminSection[]>(fallbackSections);
   const [adminLogo, setAdminLogo] = useState("");
@@ -421,6 +421,12 @@ function AdminShellContent({ children }: { children: ReactNode }) {
     [current, sections],
   );
   const currentTabLabel = breadcrumb[breadcrumb.length - 1] || "管理员工作台";
+  const editorLabel =
+    pathname === "/admin/posts/new"
+      ? "新建文章"
+      : /^\/admin\/posts\/[^/]+\/edit$/.test(pathname)
+        ? "编辑文章"
+        : null;
   const sidebarWidth = settings.sidebarCollapsed ? 72 : settings.menuWidth;
 
   useEffect(() => {
@@ -661,7 +667,9 @@ function AdminShellContent({ children }: { children: ReactNode }) {
         <header className="sticky top-0 z-40 border-b border-border bg-card">
           <div className="flex h-[60px] items-center gap-2 px-2 sm:px-4">
             <AdminTopBar
-              breadcrumb={breadcrumb}
+              breadcrumb={
+                editorLabel ? [...breadcrumb, editorLabel] : breadcrumb
+              }
               sidebarCollapsed={settings.sidebarCollapsed}
               mobileSidebarOpen={mobileSidebarOpen}
               refreshing={refreshing}
@@ -685,6 +693,7 @@ function AdminShellContent({ children }: { children: ReactNode }) {
         </header>
 
         <div className="admin-content min-w-0 p-4">
+          <h1 className="sr-only">{t(editorLabel ?? currentTabLabel)}</h1>
           <div
             className={cn(
               "admin-content-inner mx-auto w-full",

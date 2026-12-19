@@ -936,38 +936,14 @@ export default function AdminUsersPage() {
   );
 
   return (
-    <AdminPage
-      title="用户管理"
-      description="管理后台账号、角色、登录方式和 MFA 状态。"
-      actions={
-        <>
-          <Button
-            type="button"
-            variant="ghost"
-            onClick={() => openUserModal("create")}
-          >
-            <Plus className="size-4" aria-hidden="true" />
-            新增
-          </Button>
-          <Button
-            type="button"
-            variant="danger"
-            disabled={!selectedIds.size || loading}
-            onClick={openBatchDelete}
-          >
-            <Trash2 className="size-4" aria-hidden="true" />
-            批量删除
-          </Button>
-        </>
-      }
-    >
+    <AdminPage>
       {error ? (
-        <p className="motion-notice mb-4 rounded-md bg-destructive/10 px-3 py-2 text-sm font-bold text-destructive">
+        <p className="motion-notice rounded-md bg-destructive/10 px-3 py-2 text-sm font-bold text-destructive">
           {error}
         </p>
       ) : null}
       {notice ? (
-        <p className="motion-notice mb-4 rounded-md bg-[color-mix(in_srgb,var(--color-success)_14%,transparent)]0/10 px-3 py-2 text-sm font-bold text-[var(--color-success)] dark:text-[var(--color-success)]">
+        <p className="motion-notice rounded-md bg-[color-mix(in_srgb,var(--color-success)_14%,transparent)] px-3 py-2 text-sm font-bold text-[var(--color-success)] dark:text-[var(--color-success)]">
           {notice}
         </p>
       ) : null}
@@ -1024,6 +1000,27 @@ export default function AdminUsersPage() {
         onSelectRow={(user) => toggleSelect(user.id)}
         onSelectAll={toggleCurrentPage}
         getCheckboxLabel={(user) => `选择用户 ${user.username}`}
+        actions={
+          <>
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() => openUserModal("create")}
+            >
+              <Plus className="size-4" aria-hidden="true" />
+              新增
+            </Button>
+            <Button
+              type="button"
+              variant="danger"
+              disabled={!selectedIds.size || loading}
+              onClick={openBatchDelete}
+            >
+              <Trash2 className="size-4" aria-hidden="true" />
+              批量删除
+            </Button>
+          </>
+        }
         toolbar={
           <AdminTableToolbar
             settings={tableSettings}

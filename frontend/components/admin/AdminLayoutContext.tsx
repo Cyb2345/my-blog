@@ -84,7 +84,7 @@ const storageKeys: Record<keyof AdminLayoutSettings, string> = {
 
 const englishLabels: Record<string, string> = {
   仪表盘: "Dashboard",
-  创作工作台: "Writing studio",
+  编辑文章: "Edit post",
   新建文章: "New post",
   查看博客: "View blog",
   返回前台: "View site",

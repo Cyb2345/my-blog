@@ -20,6 +20,7 @@ import {
 } from "@/components/admin/UploadProgress";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { IconButton } from "@/components/ui/icon-button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
@@ -84,43 +85,15 @@ type DeleteState =
   | { type: "background"; item: MediaAsset }
   | null;
 
-const groupTabs: Array<{
-  key: ConfigGroupKey;
-  label: string;
-  description: string;
-}> = [
-  { key: "basic", label: "基础信息", description: "站点名称、副标题和描述。" },
-  {
-    key: "brand",
-    label: "品牌设置",
-    description: "前后台 Logo 与浏览器 Favicon。",
-  },
-  {
-    key: "hero",
-    label: "首页 Hero",
-    description: "首页首屏文案、按钮和滚动提示。",
-  },
-  { key: "notice", label: "首页公告", description: "首页欢迎公告文案。" },
-  {
-    key: "navigation",
-    label: "导航配置",
-    description: "前台导航链接和显示状态。",
-  },
-  {
-    key: "homeBackground",
-    label: "首页背景",
-    description: "首页背景策略和默认背景。",
-  },
-  {
-    key: "loginBackground",
-    label: "登录背景",
-    description: "登录页背景策略。",
-  },
-  {
-    key: "resources",
-    label: "背景资源",
-    description: "上传、设置和删除背景图片。",
-  },
+const groupTabs: Array<{ key: ConfigGroupKey; label: string }> = [
+  { key: "basic", label: "基础信息" },
+  { key: "brand", label: "品牌设置" },
+  { key: "hero", label: "首页 Hero" },
+  { key: "notice", label: "首页公告" },
+  { key: "navigation", label: "导航配置" },
+  { key: "homeBackground", label: "首页背景" },
+  { key: "loginBackground", label: "登录背景" },
+  { key: "resources", label: "背景资源" },
 ];
 
 const backgroundModeOptions: ConfigOption[] = [
@@ -399,25 +372,25 @@ function formatBytes(value: number) {
   return `${(value / 1024 / 1024).toFixed(1)} MB`;
 }
 
+const configRowClass =
+  "grid grid-cols-[minmax(0,1fr)_2.5rem] gap-3 px-4 py-4 sm:px-5 md:grid-cols-[minmax(12rem,1.05fr)_minmax(0,2fr)_2.5rem] md:items-center";
+const configValueClass = "col-span-2 min-w-0 md:col-span-1";
+const configEditClass = "col-start-2 row-start-1 md:col-start-3";
+
 function SiteConfigSkeleton() {
   return (
     <section className="motion-surface overflow-hidden rounded-lg border border-border bg-card text-card-foreground shadow-sm">
-      <div className="border-b border-border px-4 py-4 sm:px-5">
-        <Skeleton className="h-5 w-36" />
-        <Skeleton className="mt-3 h-4 w-64 max-w-full" />
-      </div>
       <div className="grid divide-y divide-border">
         {Array.from({ length: 5 }, (_, index) => (
-          <div
-            key={index}
-            className="grid gap-3 px-4 py-4 sm:grid-cols-[minmax(0,1fr)_minmax(180px,260px)_auto] sm:items-center sm:px-5"
-          >
+          <div key={index} className={configRowClass}>
             <div className="grid gap-2">
               <Skeleton className="h-4 w-32" />
               <Skeleton className="h-3 w-56 max-w-full" />
             </div>
-            <Skeleton className="h-4 w-44 max-w-full" />
-            <Skeleton className="h-9 w-20" />
+            <div className={configValueClass}>
+              <Skeleton className="h-9 w-full" />
+            </div>
+            <Skeleton className={configEditClass + " h-10 w-10"} />
           </div>
         ))}
       </div>
@@ -457,10 +430,6 @@ export function SiteConfigManager({
   const visibleTabs = groupTabs.filter((item) =>
     allowedGroups.includes(item.key),
   );
-  const activeTab =
-    visibleTabs.find((item) => item.key === activeGroup) ??
-    visibleTabs[0] ??
-    groupTabs[0];
   const activeConfigItems = configItems.filter(
     (item) => item.group === activeGroup,
   );
@@ -909,28 +878,6 @@ export function SiteConfigManager({
   function renderConfigGroup() {
     return (
       <section className="motion-surface overflow-hidden rounded-lg border border-border bg-card text-card-foreground shadow-sm">
-        <div className="border-b border-border px-4 py-4 sm:px-5">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 className="text-lg font-black text-foreground">
-                {activeTab.label}
-              </h2>
-              <p className="mt-1 text-sm font-bold text-muted-foreground">
-                {activeTab.description}
-              </p>
-            </div>
-            {activeGroup === "brand" ? (
-              <Button
-                type="button"
-                variant="ghost"
-                onClick={() => openUploadDialog("general")}
-              >
-                <Upload className="h-4 w-4" aria-hidden="true" />
-                导入品牌资源
-              </Button>
-            ) : null}
-          </div>
-        </div>
         <div className="grid divide-y divide-border">
           {activeConfigItems.map((item) => (
             <ConfigItemRow
@@ -946,45 +893,42 @@ export function SiteConfigManager({
     );
   }
 
-  const pageMeta = allowedGroups.includes("basic")
-    ? {
-        title: "站点配置",
-        description: "维护站点基础信息、品牌资源和前台可见配置。",
-      }
-    : allowedGroups.includes("hero")
-      ? {
-          title: "首页配置",
-          description: "维护首页 Hero、公告、背景策略和背景资源。",
-        }
-      : {
-          title: "登录页配置",
-          description: "维护后台登录页背景策略和背景资源。",
-        };
-
   return (
-    <AdminPage title={pageMeta.title} description={pageMeta.description}>
+    <AdminPage>
       {error ? (
-        <p className="notice-pop mb-4 rounded-md bg-destructive/10 px-3 py-2 text-sm font-bold text-destructive">
+        <p className="notice-pop rounded-md bg-destructive/10 px-3 py-2 text-sm font-bold text-destructive">
           {error}
         </p>
       ) : null}
       {notice ? (
-        <p className="notice-pop mb-4 rounded-md bg-[color-mix(in_srgb,var(--color-success)_14%,transparent)] px-3 py-2 text-sm font-bold text-[var(--color-success)] dark:text-[var(--color-success)]">
+        <p className="notice-pop rounded-md bg-[color-mix(in_srgb,var(--color-success)_14%,transparent)] px-3 py-2 text-sm font-bold text-[var(--color-success)] dark:text-[var(--color-success)]">
           {notice}
         </p>
       ) : null}
 
-      <div className="flex gap-2 overflow-x-auto">
-        {visibleTabs.map((group) => (
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
+        <div className="flex min-w-0 flex-wrap gap-2">
+          {visibleTabs.map((group) => (
+            <Button
+              key={group.key}
+              variant={activeGroup === group.key ? "primary" : "outline"}
+              aria-pressed={activeGroup === group.key}
+              onClick={() => setActiveGroup(group.key)}
+            >
+              {group.label}
+            </Button>
+          ))}
+        </div>
+        {activeGroup === "brand" ? (
           <Button
-            key={group.key}
-            variant={activeGroup === group.key ? "primary" : "outline"}
-            aria-pressed={activeGroup === group.key}
-            onClick={() => setActiveGroup(group.key)}
+            type="button"
+            variant="ghost"
+            onClick={() => openUploadDialog("general")}
           >
-            {group.label}
+            <Upload className="h-4 w-4" aria-hidden="true" />
+            导入品牌资源
           </Button>
-        ))}
+        ) : null}
       </div>
 
       {loading ? (
@@ -1082,14 +1026,14 @@ function ConfigItemRow({
   onEdit: () => void;
 }) {
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)_2.5rem] gap-3 px-4 py-4 sm:px-5 md:grid-cols-[minmax(12rem,1.05fr)_minmax(0,2fr)_2.5rem] md:items-center">
+    <div className={configRowClass}>
       <div className="min-w-0">
         <p className="font-black text-foreground">{item.label}</p>
         <p className="mt-1 text-xs font-bold leading-5 text-muted-foreground">
           {item.description}
         </p>
       </div>
-      <div className="col-span-2 min-w-0 md:col-span-1">
+      <div className={configValueClass}>
         {image ? (
           <div className="flex min-w-0 items-center gap-3 rounded-md bg-muted px-3 py-2">
             <img
@@ -1121,15 +1065,13 @@ function ConfigItemRow({
           </p>
         )}
       </div>
-      <button
-        type="button"
-        className="interactive row-start-1 grid h-10 w-10 place-items-center justify-self-end rounded-md bg-secondary text-secondary-foreground ring-1 ring-border hover:bg-accent hover:text-accent-foreground md:row-auto"
+      <IconButton
+        className={configEditClass}
         onClick={onEdit}
-        aria-label={`编辑${item.label}`}
-        title="编辑"
+        label={`编辑${item.label}`}
       >
-        <Edit className="h-4 w-4" aria-hidden="true" />
-      </button>
+        <Edit aria-hidden="true" />
+      </IconButton>
     </div>
   );
 }
@@ -1346,28 +1288,19 @@ function NavigationConfigTable({
   );
 
   return (
-    <section className="motion-surface overflow-hidden rounded-lg border border-border bg-card text-card-foreground shadow-sm">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border p-4">
-        <div>
-          <h2 className="text-lg font-black text-foreground">导航配置</h2>
-          <p className="mt-1 text-sm font-bold text-muted-foreground">
-            新增和编辑都通过弹窗完成。
-          </p>
-        </div>
+    <AdminDataTable
+      columns={columns}
+      data={items}
+      rowKey="id"
+      emptyText="暂无导航数据"
+      minWidth={860}
+      actions={
         <Button type="button" variant="ghost" onClick={onCreate}>
           <Plus className="h-4 w-4" aria-hidden="true" />
           新增导航
         </Button>
-      </div>
-      <AdminDataTable
-        columns={columns}
-        data={items}
-        rowKey="id"
-        emptyText="暂无导航数据"
-        minWidth={860}
-        className="rounded-none border-x-0 border-b-0 shadow-none"
-      />
-    </section>
+      }
+    />
   );
 }
 
@@ -1628,15 +1561,14 @@ function BackgroundResourceList({
   );
 
   return (
-    <section className="motion-surface overflow-hidden rounded-lg border border-border bg-card text-card-foreground shadow-sm">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border p-4">
-        <div>
-          <h2 className="text-lg font-black text-foreground">背景资源</h2>
-          <p className="mt-1 text-sm font-bold text-muted-foreground">
-            背景图片上传和设定都在这里处理。
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
+    <AdminDataTable
+      columns={columns}
+      data={items}
+      rowKey="id"
+      emptyText="暂无背景资源"
+      minWidth={980}
+      actions={
+        <>
           <Button type="button" variant="ghost" onClick={onUploadHome}>
             <Upload className="h-4 w-4" aria-hidden="true" />
             上传首页背景
@@ -1645,17 +1577,9 @@ function BackgroundResourceList({
             <Upload className="h-4 w-4" aria-hidden="true" />
             上传登录背景
           </Button>
-        </div>
-      </div>
-      <AdminDataTable
-        columns={columns}
-        data={items}
-        rowKey="id"
-        emptyText="暂无背景资源"
-        minWidth={980}
-        className="rounded-none border-x-0 border-b-0 shadow-none"
-      />
-    </section>
+        </>
+      }
+    />
   );
 }
 

@@ -9,10 +9,7 @@ export default async function EditPostPage({
   const { id } = await params;
 
   return (
-    <AdminPage
-      title="编辑文章"
-      description="更新文章内容、封面、分类标签和发布状态。"
-    >
+    <AdminPage>
       <PostEditor postId={Number(id)} />
     </AdminPage>
   );

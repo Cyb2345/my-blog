@@ -41,6 +41,7 @@ export type AdminDataTableProps<Row> = {
   getCheckboxLabel?: (row: Row, index: number) => string;
   rowClassName?: (row: Row, index: number) => string | undefined;
   pagination?: ReactNode;
+  actions?: ReactNode;
   toolbar?: ReactNode;
   className?: string;
 };
@@ -79,6 +80,7 @@ export function AdminDataTable<Row>({
   getCheckboxLabel,
   rowClassName,
   pagination,
+  actions,
   toolbar,
   className,
 }: AdminDataTableProps<Row>) {
@@ -99,8 +101,13 @@ export function AdminDataTable<Row>({
       )}
       aria-busy={loading}
     >
-      {toolbar ? (
-        <div className="min-h-14 border-b border-border px-4 py-3">
+      {actions || toolbar ? (
+        <div className="flex min-h-14 flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3">
+          {actions ? (
+            <div className="flex min-w-0 flex-wrap items-center gap-2">
+              {actions}
+            </div>
+          ) : null}
           {toolbar}
         </div>
       ) : null}
@@ -236,19 +243,15 @@ export function AdminDataTable<Row>({
                 </tr>
               );
             })}
-            {!data.length && !loading ? (
-              <tr>
-                <td colSpan={columnCount} className="p-0">
-                  <Empty
-                    title={emptyText}
-                    className="min-h-52 border-0 bg-transparent"
-                  />
-                </td>
-              </tr>
-            ) : null}
           </tbody>
         </table>
       </div>
+      {!data.length && !loading ? (
+        <Empty
+          title={emptyText}
+          className="min-h-52 rounded-none border-0 bg-transparent"
+        />
+      ) : null}
       {pagination ? (
         <div className="border-t border-border px-4 py-3">{pagination}</div>
       ) : null}

@@ -326,16 +326,7 @@ export default function AdminMenusPage() {
   );
 
   return (
-    <AdminPage
-      title="菜单管理"
-      description="维护后台菜单树、路由、权限标识和显示状态。"
-      actions={
-        <Button type="button" onClick={() => openModal({ mode: "create" })}>
-          <Plus className="size-4" aria-hidden="true" />
-          添加菜单
-        </Button>
-      }
-    >
+    <AdminPage>
       {error ? <Notice variant="error">{error}</Notice> : null}
       {notice ? <Notice variant="success">{notice}</Notice> : null}
 
@@ -346,6 +337,12 @@ export default function AdminMenusPage() {
         loading={loading}
         emptyText="暂无菜单"
         minWidth={1100}
+        actions={
+          <Button type="button" onClick={() => openModal({ mode: "create" })}>
+            <Plus className="size-4" aria-hidden="true" />
+            添加菜单
+          </Button>
+        }
       />
 
       <AdminModal

@@ -450,10 +450,7 @@ export default function AdminLinksPage() {
   );
 
   return (
-    <AdminPage
-      title="友链管理"
-      description="管理前台友链展示、头像和上架状态。"
-    >
+    <AdminPage>
       {error ? <Notice variant="error">{error}</Notice> : null}
       {notice ? <Notice variant="success">{notice}</Notice> : null}
 
@@ -492,39 +489,39 @@ export default function AdminLinksPage() {
         onSelectRow={toggleSelected}
         onSelectAll={toggleCurrentPage}
         getCheckboxLabel={(item) => `选择 ${item.name}`}
+        actions={
+          <>
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() => openModal({ mode: "create" })}
+            >
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              新增
+            </Button>
+            <Button
+              type="button"
+              variant="danger"
+              disabled={!selected.size}
+              onClick={() => setDeleteState({ ids: Array.from(selected) })}
+            >
+              <Trash2 className="h-4 w-4" aria-hidden="true" />
+              批量删除
+            </Button>
+          </>
+        }
         toolbar={
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap gap-2">
-              <Button
-                type="button"
-                variant="ghost"
-                onClick={() => openModal({ mode: "create" })}
-              >
-                <Plus className="h-4 w-4" aria-hidden="true" />
-                新增
-              </Button>
-              <Button
-                type="button"
-                variant="danger"
-                disabled={!selected.size}
-                onClick={() => setDeleteState({ ids: Array.from(selected) })}
-              >
-                <Trash2 className="h-4 w-4" aria-hidden="true" />
-                批量删除
-              </Button>
-            </div>
-            <AdminTableToolbar
-              settings={settings}
-              onSettingsChange={setSettings}
-              columns={linkColumnOptions}
-              onRefresh={() => void load()}
-              refreshing={loading}
-              enableRefresh
-              enableDensity
-              enableColumns
-              enableStyle
-            />
-          </div>
+          <AdminTableToolbar
+            settings={settings}
+            onSettingsChange={setSettings}
+            columns={linkColumnOptions}
+            onRefresh={() => void load()}
+            refreshing={loading}
+            enableRefresh
+            enableDensity
+            enableColumns
+            enableStyle
+          />
         }
         pagination={
           <Pagination

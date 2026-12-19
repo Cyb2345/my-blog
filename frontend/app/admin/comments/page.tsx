@@ -168,7 +168,7 @@ export default function AdminCommentsPage() {
   );
 
   return (
-    <AdminPage title="留言管理" description="审核、驳回或删除前台留言。">
+    <AdminPage>
       {error ? <Notice variant="error">{error}</Notice> : null}
       <AdminDataTable
         columns={columns}

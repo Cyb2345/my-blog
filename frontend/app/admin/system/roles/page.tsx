@@ -123,22 +123,7 @@ export default function AdminRolesPage() {
   );
 
   return (
-    <AdminPage
-      title="角色管理"
-      description="查看系统角色和权限范围。"
-      actions={
-        <Button
-          type="button"
-          variant="ghost"
-          onClick={() =>
-            setNotice("第一版角色权限为系统预留配置，暂不支持新增自定义角色。")
-          }
-        >
-          <Plus className="size-4" aria-hidden="true" />
-          新增角色
-        </Button>
-      }
-    >
+    <AdminPage>
       {error ? <Notice variant="error">{error}</Notice> : null}
       {notice ? <Notice variant="success">{notice}</Notice> : null}
       <AdminDataTable
@@ -148,6 +133,20 @@ export default function AdminRolesPage() {
         loading={loading}
         emptyText="暂无角色"
         minWidth={760}
+        actions={
+          <Button
+            type="button"
+            variant="ghost"
+            onClick={() =>
+              setNotice(
+                "第一版角色权限为系统预留配置，暂不支持新增自定义角色。",
+              )
+            }
+          >
+            <Plus className="size-4" aria-hidden="true" />
+            新增角色
+          </Button>
+        }
       />
 
       <AdminModal

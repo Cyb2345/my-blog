@@ -17,11 +17,6 @@
   --journal-compact-wash:
     linear-gradient(90deg, rgba(8, 17, 41, 0.78), rgba(8, 17, 41, 0.18)),
     linear-gradient(0deg, rgba(8, 17, 41, 0.46), transparent);
-  --workspace-shade: linear-gradient(
-    90deg,
-    rgba(10, 17, 40, 0.6),
-    transparent 76%
-  );
   --journal-width: 90rem;
   --journal-gutter: clamp(1.25rem, 5.8vw, 7rem);
   --journal-header: 4.5rem;

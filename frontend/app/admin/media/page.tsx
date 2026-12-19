@@ -120,17 +120,14 @@ export default function AdminMediaPage() {
   }
 
   return (
-    <AdminPage
-      title="媒体库"
-      description="上传、预览和停用后台可复用的图片资源。"
-    >
+    <AdminPage>
       {error ? (
-        <p className="notice-pop mb-4 rounded-md bg-destructive/10 px-3 py-2 text-sm font-bold text-destructive">
+        <p className="notice-pop rounded-md bg-destructive/10 px-3 py-2 text-sm font-bold text-destructive">
           {error}
         </p>
       ) : null}
       {notice ? (
-        <p className="notice-pop mb-4 rounded-md bg-[color-mix(in_srgb,var(--color-success)_14%,transparent)]0/10 px-3 py-2 text-sm font-bold text-[var(--color-success)] dark:text-[var(--color-success)]">
+        <p className="notice-pop rounded-md bg-[color-mix(in_srgb,var(--color-success)_14%,transparent)] px-3 py-2 text-sm font-bold text-[var(--color-success)] dark:text-[var(--color-success)]">
           {notice}
         </p>
       ) : null}

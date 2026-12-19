@@ -5,16 +5,15 @@
 标准结构：
 
 ```tsx
-<AdminPage title="页面标题" description="页面说明">
+<AdminPage>
   <AdminSearchForm />
-  <Card>
-    <AdminTableToolbar />
-    <AdminDataTable />
-  </Card>
+  <AdminDataTable actions={listActions} toolbar={<AdminTableToolbar />} />
 </AdminPage>
 ```
 
-当后台 TopBar 面包屑与激活标签已经清楚显示当前页面名称时，紧凑型列表页允许省略 `AdminPage` 的 `title` 和 `description`，直接使用 `<AdminPage>` 承载查询区和表格区，避免出现重复标题。新增/编辑页、仪表盘和需要说明业务上下文的配置页仍保留页面标题。
+后台工作区统一由面包屑与激活标签标识页面，`AdminShell` 为读屏用户提供页面标题。`AdminPage` 直接承载业务内容，不渲染页首标题、说明或空白占位。仪表盘以统计卡片开始，配置页以分组切换开始，新增和编辑页直接展示表单。保留必要的分区标题、字段提示、弹窗标题及错误反馈。
+
+`AdminDataTable` 的 `actions` 放新增和批量操作，`toolbar` 放刷新和表格设置，窄屏自动换行，均为空时不占位。
 
 列表页视觉顺序固定为：查询卡片 → 表格卡片工具栏 → 表头与数据行 → 分页。查询区与表格区使用统一小圆角、细边框和无额外投影的后台表面样式。
 

@@ -452,35 +452,35 @@ export default function AdminCategoriesPage() {
         onSelectRow={toggleSelected}
         onSelectAll={toggleCurrentPage}
         getCheckboxLabel={(item) => `选择 ${item.name}`}
+        actions={
+          <>
+            <Button type="button" variant="primary" onClick={openCreateModal}>
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              新增
+            </Button>
+            <Button
+              type="button"
+              variant="danger"
+              disabled={!selectedIds.size}
+              onClick={openBatchDeleteDialog}
+            >
+              <Trash2 className="h-4 w-4" aria-hidden="true" />
+              批量删除
+            </Button>
+          </>
+        }
         toolbar={
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap gap-2">
-              <Button type="button" variant="primary" onClick={openCreateModal}>
-                <Plus className="h-4 w-4" aria-hidden="true" />
-                新增
-              </Button>
-              <Button
-                type="button"
-                variant="danger"
-                disabled={!selectedIds.size}
-                onClick={openBatchDeleteDialog}
-              >
-                <Trash2 className="h-4 w-4" aria-hidden="true" />
-                批量删除
-              </Button>
-            </div>
-            <AdminTableToolbar
-              settings={tableSettings}
-              onSettingsChange={setTableSettings}
-              columns={categoryColumnOptions}
-              onRefresh={() => void load(pageNumber, pageSize, appliedName)}
-              refreshing={loading}
-              enableRefresh
-              enableDensity
-              enableColumns
-              enableStyle
-            />
-          </div>
+          <AdminTableToolbar
+            settings={tableSettings}
+            onSettingsChange={setTableSettings}
+            columns={categoryColumnOptions}
+            onRefresh={() => void load(pageNumber, pageSize, appliedName)}
+            refreshing={loading}
+            enableRefresh
+            enableDensity
+            enableColumns
+            enableStyle
+          />
         }
         pagination={
           <Pagination

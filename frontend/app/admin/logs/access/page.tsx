@@ -338,10 +338,7 @@ export default function AdminAccessLogsPage() {
   );
 
   return (
-    <AdminPage
-      title="访问日志"
-      description="查看前台访问来源、客户端信息并支持批量清理。"
-    >
+    <AdminPage>
       {error ? <Notice variant="error">{error}</Notice> : null}
       {notice ? <Notice variant="success">{notice}</Notice> : null}
 
@@ -439,30 +436,28 @@ export default function AdminAccessLogsPage() {
         onSelectRow={toggleSelect}
         onSelectAll={toggleCurrentPage}
         getCheckboxLabel={(item) => `选择访问日志 ${item.ip || item.id}`}
+        actions={
+          <Button
+            type="button"
+            variant="danger"
+            disabled={!selectedIds.size || loading}
+            onClick={openBatchDelete}
+          >
+            <Trash2 className="size-4" aria-hidden="true" />
+            批量删除
+          </Button>
+        }
         toolbar={
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <Button
-              type="button"
-              variant="danger"
-              disabled={!selectedIds.size || loading}
-              onClick={openBatchDelete}
-            >
-              <Trash2 className="size-4" aria-hidden="true" />
-              批量删除
-            </Button>
-            <AdminTableToolbar
-              settings={tableSettings}
-              onSettingsChange={setTableSettings}
-              columns={accessLogColumnOptions}
-              onRefresh={() =>
-                void load(pageData.page, pageSize, appliedFilters)
-              }
-              refreshing={loading}
-              enableRefresh
-              enableDensity
-              enableStyle
-            />
-          </div>
+          <AdminTableToolbar
+            settings={tableSettings}
+            onSettingsChange={setTableSettings}
+            columns={accessLogColumnOptions}
+            onRefresh={() => void load(pageData.page, pageSize, appliedFilters)}
+            refreshing={loading}
+            enableRefresh
+            enableDensity
+            enableStyle
+          />
         }
         pagination={
           <Pagination

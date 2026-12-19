@@ -7,9 +7,14 @@ import {
   Clock,
   X,
 } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { CustomSelect } from "@/components/admin/CustomSelect";
+import {
+  PopoverContent,
+  PopoverRoot,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 
 type DateTimePickerProps = {
@@ -105,7 +110,6 @@ export function DateTimePicker({
   placeholder = "请选择时间",
   disabled = false,
 }: DateTimePickerProps) {
-  const rootRef = useRef<HTMLDivElement | null>(null);
   const selected = parseValue(value);
   const base = selected ?? nowParts();
   const [open, setOpen] = useState(false);
@@ -118,25 +122,6 @@ export function DateTimePicker({
     setViewYear(next.year);
     setViewMonth(next.month);
   }, [open, value]);
-
-  useEffect(() => {
-    if (!open) return;
-
-    function handlePointerDown(event: PointerEvent) {
-      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
-    }
-
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") setOpen(false);
-    }
-
-    document.addEventListener("pointerdown", handlePointerDown);
-    document.addEventListener("keydown", handleKeyDown);
-    return () => {
-      document.removeEventListener("pointerdown", handlePointerDown);
-      document.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [open]);
 
   const calendarDays = useMemo(() => {
     const firstWeekDay = new Date(viewYear, viewMonth - 1, 1).getDay();
@@ -171,32 +156,30 @@ export function DateTimePicker({
   }
 
   return (
-    <div ref={rootRef} className="relative">
-      <button
-        type="button"
-        disabled={disabled}
-        onClick={() => setOpen((current) => !current)}
-        className={cn(
-          "flex min-h-10 w-full items-center justify-between gap-3 rounded-md border border-border bg-card px-3 py-2 text-left text-sm font-bold text-foreground outline-none transition-colors duration-150",
-          "hover:border-ocean/40 focus-visible:border-ocean focus-visible:ring-2 focus-visible:ring-[var(--admin-focus-ring)]",
-          "disabled:cursor-not-allowed disabled:opacity-60 dark:border-[var(--border-soft)] dark:bg-[var(--bg-soft)] dark:text-[var(--text)] dark:hover:border-[var(--border)]",
-          !value && "text-muted-foreground dark:text-[var(--text-muted)]",
-        )}
-      >
-        <span className="truncate">{displayValue(value) || placeholder}</span>
-        <CalendarDays
-          className="h-4 w-4 shrink-0 text-muted-foreground dark:text-[var(--text-muted)]"
-          aria-hidden="true"
-        />
-      </button>
-
-      <div
-        className={cn(
-          "absolute left-0 top-[calc(100%+0.5rem)] z-50 w-[min(22rem,calc(100vw-2rem))] origin-top-left rounded-lg border border-border bg-card p-3 shadow-xl transition-all duration-200 motion-reduce:transition-none dark:border-[var(--border-soft)] dark:bg-[var(--surface-card)]",
-          open
-            ? "pointer-events-auto translate-y-0 scale-100 opacity-100"
-            : "pointer-events-none -translate-y-1 scale-[0.98] opacity-0",
-        )}
+    <PopoverRoot open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <button
+          type="button"
+          disabled={disabled}
+          className={cn(
+            "flex min-h-10 w-full items-center justify-between gap-3 rounded-md border border-border bg-card px-3 py-2 text-left text-sm font-bold text-foreground outline-none transition-colors duration-150",
+            "hover:border-ocean/40 focus-visible:border-ocean focus-visible:ring-2 focus-visible:ring-[var(--admin-focus-ring)]",
+            "disabled:cursor-not-allowed disabled:opacity-60 dark:border-[var(--border-soft)] dark:bg-[var(--bg-soft)] dark:text-[var(--text)] dark:hover:border-[var(--border)]",
+            !value && "text-muted-foreground dark:text-[var(--text-muted)]",
+          )}
+        >
+          <span className="truncate">{displayValue(value) || placeholder}</span>
+          <CalendarDays
+            className="h-4 w-4 shrink-0 text-muted-foreground dark:text-[var(--text-muted)]"
+            aria-hidden="true"
+          />
+        </button>
+      </PopoverTrigger>
+      <PopoverContent
+        align="start"
+        collisionPadding={8}
+        aria-label={placeholder}
+        className="max-h-[var(--radix-popover-content-available-height)] w-[min(22rem,calc(100vw-2rem))] overflow-y-auto bg-card p-3"
       >
         <div className="mb-3 flex items-center justify-between gap-2">
           <button
@@ -231,9 +214,9 @@ export function DateTimePicker({
           {calendarDays.map((day, index) => {
             const active = Boolean(
               selected &&
-                selected.year === viewYear &&
-                selected.month === viewMonth &&
-                selected.day === day,
+              selected.year === viewYear &&
+              selected.month === viewMonth &&
+              selected.day === day,
             );
             return day ? (
               <button
@@ -322,7 +305,7 @@ export function DateTimePicker({
             </button>
           </div>
         </div>
-      </div>
-    </div>
+      </PopoverContent>
+    </PopoverRoot>
   );
 }

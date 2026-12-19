@@ -132,25 +132,6 @@
 .admin-shell .workspace-panel .interactive.bg-background:hover {
   background: var(--accent);
 }
-.workspace-welcome {
-  padding: clamp(1.5rem, 2.5vw, 2.375rem);
-  background:
-    var(--workspace-shade),
-    url("/images/hero.webp") 70% 64% / cover var(--journal-ink);
-  color: var(--color-on-image);
-  border: none;
-}
-.workspace-welcome .journal-kicker {
-  color: var(--journal-sun);
-  font-family: ui-monospace, monospace;
-}
-.workspace-welcome h1 {
-  margin: 0.55rem 0 1.25rem;
-  line-height: 1.25;
-  font-size: clamp(1.625rem, 2.25vw, 2.25rem);
-  font-weight: 700;
-  letter-spacing: -0.035em;
-}
 .workspace-metric {
   display: flex;
   justify-content: space-between;
@@ -270,10 +251,6 @@
   }
 }
 @media (max-width: 40rem) {
-  .workspace-welcome {
-    background-position: 76% 55%;
-    padding: 1.25rem;
-  }
   .workspace-metric {
     padding: var(--space-4);
     align-items: flex-start;
@@ -294,6 +271,15 @@
   .workspace-links img {
     width: 3.5rem;
     height: 2.625rem;
+  }
+}
+@media (48rem < width <= 64rem) {
+  .admin-main > header .workspace-quick-menu {
+    position: fixed;
+    inset: 3.75rem auto auto 50%;
+    translate: -50% 0;
+    max-height: calc(100dvh - 4.25rem);
+    overflow-y: auto;
   }
 }
 @media (max-width: 48rem) {

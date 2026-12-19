@@ -580,38 +580,14 @@ export default function AdminParamsPage() {
   );
 
   return (
-    <AdminPage
-      title="参数管理"
-      description="维护后台运行参数、功能开关和前端可读配置。"
-      actions={
-        <>
-          <Button
-            type="button"
-            variant="ghost"
-            onClick={() => openModal({ mode: "create" })}
-          >
-            <Plus className="size-4" aria-hidden="true" />
-            新增
-          </Button>
-          <Button
-            type="button"
-            variant="danger"
-            disabled={!selectedIds.size || loading}
-            onClick={openBatchDelete}
-          >
-            <Trash2 className="size-4" aria-hidden="true" />
-            批量删除
-          </Button>
-        </>
-      }
-    >
+    <AdminPage>
       {error ? (
-        <p className="notice-pop mb-4 rounded-md bg-destructive/10 px-3 py-2 text-sm font-bold text-destructive">
+        <p className="notice-pop rounded-md bg-destructive/10 px-3 py-2 text-sm font-bold text-destructive">
           {error}
         </p>
       ) : null}
       {notice ? (
-        <p className="notice-pop mb-4 rounded-md bg-[color-mix(in_srgb,var(--color-success)_14%,transparent)]0/10 px-3 py-2 text-sm font-bold text-[var(--color-success)] dark:text-[var(--color-success)]">
+        <p className="notice-pop rounded-md bg-[color-mix(in_srgb,var(--color-success)_14%,transparent)] px-3 py-2 text-sm font-bold text-[var(--color-success)] dark:text-[var(--color-success)]">
           {notice}
         </p>
       ) : null}
@@ -661,6 +637,27 @@ export default function AdminParamsPage() {
         onSelectRow={(param) => toggleSelect(param.id)}
         onSelectAll={toggleCurrentPage}
         getCheckboxLabel={(param) => `选择参数 ${param.name}`}
+        actions={
+          <>
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() => openModal({ mode: "create" })}
+            >
+              <Plus className="size-4" aria-hidden="true" />
+              新增
+            </Button>
+            <Button
+              type="button"
+              variant="danger"
+              disabled={!selectedIds.size || loading}
+              onClick={openBatchDelete}
+            >
+              <Trash2 className="size-4" aria-hidden="true" />
+              批量删除
+            </Button>
+          </>
+        }
         toolbar={
           <AdminTableToolbar
             settings={tableSettings}
