@@ -30,7 +30,6 @@ import {
   type AdminLocale,
   useAdminLayout,
 } from "@/components/admin/AdminLayoutContext";
-import { LinkButton } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
 import { Popover } from "@/components/ui/popover";
 import { adminRequest, clearToken } from "@/lib/auth";
@@ -38,6 +37,9 @@ import { cn, getAssetUrl } from "@/lib/utils";
 import type { AdminUser, CommentItem } from "@/types/blog";
 
 type OpenPanel = "quick" | "notifications" | "language" | "user" | null;
+
+const userMenuItemClass =
+  "flex min-h-10 w-full items-center gap-3 rounded-md px-3 text-sm font-bold hover:bg-muted dark:hover:bg-[var(--hover)]";
 
 const quickGroups = [
   {
@@ -219,9 +221,9 @@ export function AdminTopBar({
   return (
     <div
       ref={rootRef}
-      className="flex min-w-0 flex-1 items-center justify-between min-[375px]:gap-2"
+      className="flex min-w-0 flex-1 items-center justify-between gap-2"
     >
-      <div className="flex min-w-0 items-center min-[375px]:gap-1">
+      <div className="flex min-w-0 items-center gap-1">
         <div className="md:hidden">
           <IconButton
             size="sm"
@@ -351,21 +353,7 @@ export function AdminTopBar({
         ) : null}
       </div>
 
-      <div className="ml-auto flex shrink-0 items-center min-[375px]:gap-1 sm:gap-2">
-        <LinkButton
-          href="/"
-          target="_blank"
-          rel="noopener noreferrer"
-          variant="text"
-          size="sm"
-          className="w-8 px-0 min-[375px]:w-9 sm:w-auto sm:px-3 sm:text-sm"
-          aria-label={t("返回前台")}
-          title={t("在新标签页打开博客首页")}
-          onClick={() => setOpenPanel(null)}
-        >
-          <Globe2 aria-hidden="true" />
-          <span className="hidden sm:inline">{t("返回前台")}</span>
-        </LinkButton>
+      <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
         <IconButton
           size="sm"
           variant="ghost"
@@ -572,10 +560,18 @@ export function AdminTopBar({
               </span>
             </div>
             <div className="p-1.5">
+              <Link
+                href="/"
+                onClick={() => setOpenPanel(null)}
+                className={userMenuItemClass}
+              >
+                <Globe2 className="h-4 w-4" aria-hidden="true" />
+                {t("返回前台")}
+              </Link>
               <button
                 type="button"
                 onClick={() => navigate("/admin/system/users")}
-                className="flex min-h-10 w-full items-center gap-3 rounded-md px-3 text-sm font-bold hover:bg-muted dark:hover:bg-[var(--hover)]"
+                className={userMenuItemClass}
               >
                 <User className="h-4 w-4" />
                 {t("个人中心")}
