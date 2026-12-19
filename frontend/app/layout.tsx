@@ -6,6 +6,7 @@ import { Header } from "@/components/layout/Header";
 import { RouteTransition } from "@/components/layout/RouteTransition";
 import { ScrollManager } from "@/components/layout/ScrollManager";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
+import { resolveBrandIcon } from "@/lib/journal";
 import { serverApiFetch } from "@/lib/serverApi";
 
 import "./globals.css";
@@ -25,16 +26,11 @@ export async function generateMetadata(): Promise<Metadata> {
   const description =
     config.site_description ||
     "个人技术博客，记录运维、DevOps、Linux、Docker 与 Python 学习。";
-  const favicon = config.favicon_url || undefined;
+  const favicon = resolveBrandIcon(config.favicon_url);
   return {
     title,
     description,
-    icons: favicon
-      ? {
-          icon: favicon,
-          shortcut: favicon,
-        }
-      : undefined,
+    icons: { icon: favicon, shortcut: favicon },
   };
 }
 

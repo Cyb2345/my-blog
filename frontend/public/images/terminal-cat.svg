@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <title>夜猫终端</title>
+  <defs>
+    <linearGradient id="dusk" x1="12" y1="6" x2="45" y2="59" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#9686ff"/>
+      <stop offset=".52" stop-color="#6665f5"/>
+      <stop offset="1" stop-color="#4254ce"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#dusk)" d="M4 33 6 8Q6.5 3 11 6L23 15Q32 13 41 15L53 6Q57.5 3 58 8L60 33C62 51 52 59 32 59S2 51 4 33Z"/>
+  <path fill="#ffac79" d="M32 0Q33.5 6 40 7.5 33.5 9 32 15 30.5 9 24 7.5 30.5 6 32 0Z"/>
+  <path fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" d="m17 27 10 9-10 9"/>
+  <path stroke="#ffd0a7" stroke-width="6" stroke-linecap="round" d="M36 45h11"/>
+</svg>

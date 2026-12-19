@@ -25,7 +25,13 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { adminRequest, adminUpload } from "@/lib/auth";
-import { heroCopy, starterCover, journalScenes } from "@/lib/journal";
+import {
+  brandIcon,
+  heroCopy,
+  journalScenes,
+  resolveBrandIcon,
+  starterCover,
+} from "@/lib/journal";
 import { getAssetUrl } from "@/lib/utils";
 import type { MediaAsset, NavigationItem, SiteConfig } from "@/types/blog";
 
@@ -500,6 +506,10 @@ export function SiteConfigManager({
   function getConfigValue(key: string) {
     if (key === "hero_title" || key === "hero_description")
       return heroCopy(config)[key];
+    if (key === "site_logo_url" || key === "favicon_url") {
+      const icon = resolveBrandIcon(config[key]);
+      return icon === brandIcon ? "" : icon;
+    }
     return config[key] ?? "";
   }
 
@@ -880,6 +890,10 @@ export function SiteConfigManager({
 
   function renderValue(item: ConfigItem) {
     const value = getConfigValue(item.key);
+    if (item.group === "brand" && !value)
+      return item.key === "site_logo_url" || item.key === "favicon_url"
+        ? "内置图标 · 夜猫终端"
+        : "跟随网站 Logo";
     if (item.key === "hero_image" && (!value || value === starterCover))
       return "内置插画 · " + journalScenes.length + " 幅";
     if (item.type === "switch") return value === "true" ? "开启" : "关闭";

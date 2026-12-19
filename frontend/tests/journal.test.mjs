@@ -17,7 +17,8 @@ async function loadLibrary(name) {
   );
 }
 
-const { heroCopy, journalScenes } = await loadLibrary("journal");
+const { brandIcon, heroCopy, journalScenes, resolveBrandIcon } =
+  await loadLibrary("journal");
 const { offlinePosts, fallbackCategories, fallbackTags } =
   await loadLibrary("fallback");
 
@@ -35,6 +36,18 @@ test("custom hero text wins and the old starter title follows the site name", ()
     heroCopy({ ...config, hero_title: "我的标题" }).hero_title,
     "我的标题",
   );
+});
+
+test("only missing and legacy icons use the bundled terminal cat", () => {
+  const legacy =
+    "https://img.ccby.us/images/general/2026/06/logo1_6b69ab355d.webp";
+  assert.equal(resolveBrandIcon(), brandIcon);
+  assert.equal(resolveBrandIcon(""), brandIcon);
+  assert.equal(resolveBrandIcon(legacy), brandIcon);
+  for (const custom of ["/uploads/logo.svg", "https://example.org/brand.png"]) {
+    assert.equal(resolveBrandIcon(custom), custom);
+  }
+  assert.ok(fs.existsSync(new URL("../public" + brandIcon, import.meta.url)));
 });
 
 test("the built-in scenes resolve to local WebP images", () => {

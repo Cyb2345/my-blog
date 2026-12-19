@@ -87,6 +87,8 @@ const englishLabels: Record<string, string> = {
   创作工作台: "Writing studio",
   新建文章: "New post",
   查看博客: "View blog",
+  返回前台: "View site",
+  在新标签页打开博客首页: "Open blog homepage in a new tab",
   文章总数: "Total posts",
   已发布: "Published",
   草稿: "Drafts",

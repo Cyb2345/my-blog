@@ -20,6 +20,15 @@ export function heroCopy(config: SiteConfig) {
 }
 
 export const starterCover = "/images/blog-hero.png";
+export const brandIcon = "/images/terminal-cat.svg";
+
+// The original square logo was also saved as the site's favicon.
+const legacyLogo =
+  "https://img.ccby.us/images/general/2026/06/logo1_6b69ab355d.webp";
+export function resolveBrandIcon(url?: string) {
+  return !url || url === legacyLogo ? brandIcon : url;
+}
+
 export const journalScenes = [
   "/images/hero.webp",
   "/images/sea.webp",

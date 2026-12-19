@@ -41,12 +41,6 @@
   width: 2.125rem;
   height: 2.125rem;
   flex-shrink: 0;
-  color: var(--primary);
-  --mark-detail: var(--color-on-image);
-}
-.site-header--hero .site-brand .brand-mark {
-  color: inherit;
-  --mark-detail: var(--journal-ink);
 }
 .site-header--hero .site-shell .site-brand:hover {
   color: inherit;
