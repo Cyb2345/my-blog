@@ -16,25 +16,27 @@ trap cleanup EXIT
 tar -cf - docker-compose.production.yml deploy/prometheus.yml scripts/deploy/{deploy,pull}.sh |
   server "tar -C '$remote' -xf -"
 
-# Registry unavailable from the VPS: use the running image as the rsync basis.
+# Match uncompressed layer data even when the runner uses the containerd store.
 sync_archive() {
   local service=$1 image=$2 expected transport
-  echo "Falling back to SSH delta transfer: $service"
+  echo "SSH delta transfer: $service"
   export DOCKER_CONFIG="$work/docker"
   mkdir -p "$DOCKER_CONFIG"
   if [[ $image == ghcr.io/* ]]; then
     docker login ghcr.io -u "$GHCR_USER" --password-stdin <<< "$GHCR_TOKEN"
   fi
   docker pull --platform linux/amd64 "$image"
-  expected=$(docker image inspect -f '{{.Id}}' "$image")
-  docker save -o "$work/$service.tar" "$image"
-  server "if old=\$(docker inspect -f '{{.Config.Image}}' 'blog-$service' 2>/dev/null); then
+  docker save --platform linux/amd64 -o "$work/export.tar" "$image"
+  expected=$(python3 scripts/deploy/normalize-image.py "$work/export.tar" "$work/$service.tar" "$image")
+  rm -f "$work/export.tar"
+  server "if old=\$(docker inspect -f '{{.Image}}' 'blog-$service' 2>/dev/null); then
     docker save -o '$remote/$service.tar' \"\$old\"
   fi"
   printf -v transport '%q ' ssh "${options[@]}" -p "$SERVER_PORT"
-  local sync=(rsync -z --ignore-times --no-whole-file --partial --stats --timeout=120 -e "$transport"
+  local sync=(rsync -z --block-size=4096 --ignore-times --no-whole-file --partial --stats --timeout=120 -e "$transport"
     "$work/$service.tar" "$target:$remote/$service.tar")
   "${sync[@]}" || "${sync[@]}"
+  rm -f "$work/$service.tar"
   server "docker load -i '$remote/$service.tar' && rm -f '$remote/$service.tar'"
   [[ $(server "docker image inspect -f '{{.Id}}' '$image'") == "$expected" ]]
 }
@@ -46,7 +48,13 @@ ensure_image() {
     echo "Already present: $image"
     return
   fi
-  if [[ $image == ghcr.io/* ]]; then token=$GHCR_TOKEN; fi
+  if [[ $image == ghcr.io/* ]]; then
+    if server "command -v rsync >/dev/null && docker inspect 'blog-$service' >/dev/null 2>&1"; then
+      sync_archive "$service" "$image"
+      return
+    fi
+    token=$GHCR_TOKEN
+  fi
   if ! server "bash '$remote/scripts/deploy/pull.sh' '$image' '$GHCR_USER'" <<< "$token"; then
     sync_archive "$service" "$image"
   fi

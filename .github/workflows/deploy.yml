@@ -33,6 +33,7 @@ jobs:
         run: |
           for script in scripts/deploy/*.sh; do bash -n "$script"; done
           bash scripts/deploy/test-deploy.sh
+          python3 scripts/deploy/test-normalize-image.py
       - name: Compare sources with the deployed release
         id: plan
         if: github.event_name == 'push' && github.ref == 'refs/heads/schadcn' && vars.ENABLE_AUTO_DEPLOY == 'true'

@@ -99,8 +99,8 @@ Repository Variables：
 部署脚本会：
 
 1. runner 将变更的镜像按完整提交 SHA 推送到 GHCR。未变更的服务沿用原镜像标签。
-2. 服务器复用已有镜像，缺失时由 Docker 拉取缺少的层。GHCR 只读短期令牌经已验证的 SSH 标准输入传递，临时登录配置放在内存中，拉取结束后删除。已有 Certbot 不重复传输。
-3. 直拉失败时，runner 只导出失败的服务，使用服务器现有镜像归档作为 rsync 差异比较基础，传输差异并校验导入后的镜像 ID。无可用基础时传输该镜像全量。
+2. 服务器复用已有镜像。更新已有服务时，runner 先将 Docker 导出层统一为未压缩格式，再通过 SSH + rsync 对比线上容器的镜像，只传差异块，导入后核对镜像 ID。无需把令牌发送给服务器。
+3. 没有运行实例或缺少 rsync 时，先让服务器直接拉取缺少的层。GHCR 只读短期令牌经已验证的 SSH 标准输入传递，临时登录配置放在内存中，拉取结束后删除。已有 Certbot 不重复传输。直拉失败时通过 rsync 传输该服务的镜像，无基准时需传输完整镜像。
 4. 后端版本、基础配置和证书挂载未变且后端健康时，只协调前端容器，不重启代理或数据库。其他情况按完整 Compose 流程启动服务并检查证书。
 5. 健康检查通过才更新 `current-sha`，各服务的实际标签记录在 `releases/<SHA>/images.env`。增量发布可能链接先前版本的 `traefik-dynamic`，勿删除正在挂载的版本目录。应用启动检查失败时尝试恢复原镜像。
 
@@ -111,5 +111,6 @@ Repository Variables：
 ```bash
 for script in scripts/deploy/*.sh; do bash -n "$script"; done
 bash scripts/deploy/test-deploy.sh
+python3 scripts/deploy/test-normalize-image.py
 git diff --check
 ```

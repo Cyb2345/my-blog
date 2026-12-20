@@ -142,7 +142,7 @@ grep -qx "backend_sha=$GITHUB_SHA" "$GITHUB_OUTPUT"
 grep -qx "frontend_sha=$GITHUB_SHA" "$GITHUB_OUTPUT"
 echo "PASS: clean server"
 
-# Simulate the SSH transport. Only frontend is missing; force its registry pull to fail.
+# Simulate the SSH transport. Only frontend is missing. Exercise both a warm and a cold VPS.
 cd "$repo"
 cat > "$work/bin/ssh" <<'MOCK'
 #!/usr/bin/env bash
@@ -154,6 +154,7 @@ case "$cmd" in
   tar*) cat >/dev/null ;;
   "docker image inspect -f"*) echo "test-id" ;;
   "docker image inspect "*frontend:*) exit 1 ;;
+  "command -v rsync"*) [[ $TEST_MODE == warm ]] ;;
   *pull.sh*) cat >/dev/null; exit 1 ;;
 esac
 MOCK
@@ -161,10 +162,23 @@ cat > "$work/bin/rsync" <<'MOCK'
 #!/usr/bin/env bash
 echo "rsync $*" >> "$TEST_LOG"
 MOCK
-chmod +x "$work/bin/rsync"
+cat > "$work/bin/python3" <<'MOCK'
+#!/usr/bin/env bash
+[[ $1 == scripts/deploy/normalize-image.py && $# == 4 ]] || exit 1
+echo test-id
+echo "normalize $4" >> "$TEST_LOG"
+MOCK
+chmod +x "$work/bin/rsync" "$work/bin/python3"
 export TEST_LOG="$work/transfer.log" GITHUB_EVENT_NAME=push
 export GHCR_USER=test GHCR_TOKEN=test BACKEND_SHA=$previous FRONTEND_SHA=$GITHUB_SHA
+export TEST_MODE=warm
 bash scripts/deploy/remote.sh
+if grep -q 'bash .*pull.sh' "$TEST_LOG"; then exit 1; fi
+grep -q "normalize $IMAGE_PREFIX/frontend:$GITHUB_SHA" "$TEST_LOG"
+echo "PASS: direct SSH delta for existing service"
+export TEST_MODE=cold TEST_LOG="$work/cold.log"
+bash scripts/deploy/remote.sh
+grep -q 'bash .*pull.sh' "$TEST_LOG"
 grep -q 'rsync .*--no-whole-file .*frontend.tar' "$TEST_LOG"
 grep -q "docker load -i .*frontend.tar" "$TEST_LOG"
 grep -q "deploy.sh .*'$previous' '$GITHUB_SHA'" "$TEST_LOG"
