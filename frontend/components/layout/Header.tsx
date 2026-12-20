@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  ChevronDown,
   LayoutDashboard,
   UserRound,
   LogOut,
@@ -18,112 +19,20 @@ import { IconButton } from "@/components/ui/icon-button";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { API_BASE_URL, clearToken, getToken } from "@/lib/auth";
 import { BrandMark } from "@/components/layout/BrandMark";
+import {
+  PopoverRoot,
+  PopoverTrigger,
+  PopoverContent,
+} from "@/components/ui/popover";
+import { currentSection, publicNavigation } from "@/lib/publicNavigation";
 import { cn } from "@/lib/utils";
 import type { Envelope, NavigationItem } from "@/types/blog";
-
-const fallbackNavItems: NavigationItem[] = [
-  {
-    id: 1,
-    label: "首页",
-    href: "/",
-    sort_order: 0,
-    target: "self",
-    is_visible: true,
-    created_at: "",
-    updated_at: "",
-  },
-  {
-    id: 2,
-    label: "文章",
-    href: "/posts",
-    sort_order: 10,
-    target: "self",
-    is_visible: true,
-    created_at: "",
-    updated_at: "",
-  },
-  {
-    id: 3,
-    label: "分类",
-    href: "/categories",
-    sort_order: 20,
-    target: "self",
-    is_visible: true,
-    created_at: "",
-    updated_at: "",
-  },
-  {
-    id: 4,
-    label: "标签",
-    href: "/tags",
-    sort_order: 30,
-    target: "self",
-    is_visible: true,
-    created_at: "",
-    updated_at: "",
-  },
-  {
-    id: 5,
-    label: "时间线",
-    href: "/timeline",
-    sort_order: 40,
-    target: "self",
-    is_visible: true,
-    created_at: "",
-    updated_at: "",
-  },
-  {
-    id: 6,
-    label: "知识库",
-    href: "/docs",
-    sort_order: 50,
-    target: "self",
-    is_visible: true,
-    created_at: "",
-    updated_at: "",
-  },
-  {
-    id: 7,
-    label: "友链",
-    href: "/links",
-    sort_order: 60,
-    target: "self",
-    is_visible: true,
-    created_at: "",
-    updated_at: "",
-  },
-  {
-    id: 8,
-    label: "留言",
-    href: "/message",
-    sort_order: 70,
-    target: "self",
-    is_visible: true,
-    created_at: "",
-    updated_at: "",
-  },
-  {
-    id: 9,
-    label: "关于",
-    href: "/about",
-    sort_order: 80,
-    target: "self",
-    is_visible: true,
-    created_at: "",
-    updated_at: "",
-  },
-];
 
 type HeaderUser = {
   username: string;
   nickname: string;
   avatar?: string | null;
 };
-
-function isActivePath(pathname: string, href: string) {
-  if (href === "/") return pathname === "/";
-  return pathname === href || pathname.startsWith(`${href}/`);
-}
 
 export function Header({
   siteName,
@@ -139,13 +48,18 @@ export function Header({
   const pathname = usePathname();
   const isHome = pathname === "/";
   const [open, setOpen] = useState(false);
-  const navItems = navigation.length ? navigation : fallbackNavItems;
+  const [moreOpen, setMoreOpen] = useState(false);
+  const navItems = publicNavigation(navigation, openMessage);
+  const active = currentSection(pathname, navItems);
+  const split = navItems.length > 6 ? 5 : navItems.length;
+  const extra = navItems.slice(split);
   const [user, setUser] = useState<HeaderUser | null>(null);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const desktopMenuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setOpen(false);
+    setMoreOpen(false);
     setUserMenuOpen(false);
     if (pathname.startsWith("/admin")) return;
     const token = getToken();
@@ -204,7 +118,7 @@ export function Header({
           </span>
         </Button>
         {userMenuOpen && (
-          <div className="theme-menu motion-surface min-w-36">
+          <div className="theme-menu motion-surface min-w-36 text-foreground">
             <LinkButton
               href="/admin"
               variant="ghost"
@@ -233,9 +147,27 @@ export function Header({
     );
   }
 
-  const visibleNavItems = navItems.filter(
-    (item) => openMessage || item.href !== "/message",
-  );
+  function renderLink({ label, href, target }: (typeof navItems)[number]) {
+    return (
+      <Link
+        key={href}
+        href={href}
+        target={target === "blank" ? "_blank" : undefined}
+        rel={target === "blank" ? "noopener noreferrer" : undefined}
+        aria-current={active === href ? "page" : undefined}
+        className={cn(
+          "site-nav-link",
+          active === href && "site-nav-link--active",
+        )}
+        onClick={() => {
+          setMoreOpen(false);
+          setOpen(false);
+        }}
+      >
+        {label}
+      </Link>
+    );
+  }
 
   return (
     <header className={cn("site-header", isHome && "site-header--hero")}>
@@ -248,21 +180,30 @@ export function Header({
           aria-label="主导航"
           className="site-desktop-nav items-center justify-center gap-1"
         >
-          {visibleNavItems.map(({ id, label, href, target }) => (
-            <Link
-              key={id}
-              href={href}
-              target={target === "blank" ? "_blank" : undefined}
-              rel={target === "blank" ? "noopener noreferrer" : undefined}
-              aria-current={isActivePath(pathname, href) ? "page" : undefined}
-              className={cn(
-                "site-nav-link",
-                isActivePath(pathname, href) && "site-nav-link--active",
-              )}
-            >
-              {label}
-            </Link>
-          ))}
+          {navItems.slice(0, split).map(renderLink)}
+          {extra.length > 0 && (
+            <PopoverRoot open={moreOpen} onOpenChange={setMoreOpen}>
+              <PopoverTrigger asChild>
+                <button
+                  type="button"
+                  className={cn(
+                    "site-nav-link inline-flex items-center gap-1",
+                    extra.some((item) => item.href === active) &&
+                      "site-nav-link--active",
+                  )}
+                >
+                  更多 <ChevronDown size={14} aria-hidden="true" />
+                </button>
+              </PopoverTrigger>
+              <PopoverContent
+                align="end"
+                aria-label="更多导航"
+                className="site-extra-links"
+              >
+                {extra.map(renderLink)}
+              </PopoverContent>
+            </PopoverRoot>
+          )}
         </nav>
         <div className="site-header-actions flex items-center justify-end gap-1">
           <LinkButton
@@ -300,22 +241,7 @@ export function Header({
           className="border-t border-border bg-card py-3"
         >
           <div className="site-shell grid grid-cols-2 gap-2">
-            {visibleNavItems.map(({ id, label, href, target }) => (
-              <Link
-                key={id}
-                href={href}
-                target={target === "blank" ? "_blank" : undefined}
-                rel={target === "blank" ? "noopener noreferrer" : undefined}
-                onClick={() => setOpen(false)}
-                aria-current={isActivePath(pathname, href) ? "page" : undefined}
-                className={cn(
-                  "site-nav-link",
-                  isActivePath(pathname, href) && "site-nav-link--active",
-                )}
-              >
-                {label}
-              </Link>
-            ))}
+            {navItems.map(renderLink)}
           </div>
         </nav>
       </div>

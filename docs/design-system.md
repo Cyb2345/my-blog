@@ -4,7 +4,7 @@
 
 ## 阅读区与工作区
 
-- 前台借鉴 [Awwwards Blog](https://www.awwwards.com/blog/) 的大图、标题层级和作品索引布局。首页用 `JournalHero` 展示站点信息，用 `PostGallery` 组织文章；内页复用 `JournalPage`，文章与知识库详情共用 `Reader`。版式与响应式规则集中在 `frontend/styles/journal.css`。
+- 前台借鉴 [Awwwards Blog](https://www.awwwards.com/blog/) 的大图、标题层级和作品索引布局。首页用 `JournalHero` 展示站点信息，用 `PostGallery` 组织文章；内页复用 `JournalPage`，文章与知识库详情共用 `Reader`。分类、标签、时间线和搜索在 `ArchivePage` 内切换，不重复占据顶栏；只展示有已发布文章的主题。前台共享排版在 `frontend/styles/journal.css`，首页、归档和阅读区规则分别位于同目录的 `home.css`、`archive.css` 和 `reading.css`。
 - 首屏优先使用已配置的首页背景。未配置或仍为初始占位图时，使用 `frontend/lib/journal.ts` 登记的本地 WebP 插画，手动切换、不自动轮播。自定义文案和文章封面优先，展示层默认值不写回数据库。
 - 后台使用 `frontend/styles/workspace.css` 组织工作区。仪表盘突出待办、内容和常用入口，管理页沿用紧凑查询栏和数据表。后台主题色、字号和圆角随设置中心变化，退出后台时清除后台专属变量。
 

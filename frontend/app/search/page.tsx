@@ -1,22 +1,16 @@
-import { JournalPage, TopicLinks } from "@/components/blog/JournalPage";
-import { PostGallery, JournalPagination } from "@/components/blog/PostGallery";
-import { LinkButton } from "@/components/ui/button";
-import { offlinePosts, fallbackCategories, fallbackTags } from "@/lib/fallback";
 import Link from "next/link";
 
+import { ArchiveFeed } from "@/components/blog/ArchiveFeed";
+import {
+  ArchiveIndex,
+  ArchivePage,
+  archivePageNumber,
+} from "@/components/blog/ArchivePage";
+import { loadTopics } from "@/components/blog/ArchiveTopics";
 import { SearchForm } from "@/components/search/SearchForm";
 import { EmptyState } from "@/components/ui/empty-state";
 import { safeApiFetch } from "@/lib/api";
-import { formatDate } from "@/lib/utils";
-import type { Category, Paginated, Post, Tag } from "@/types/blog";
-
-const emptyPage: Paginated<Post> = {
-  items: [],
-  total: 0,
-  page: 1,
-  page_size: 10,
-  pages: 0,
-};
+import type { Paginated, Post } from "@/types/blog";
 
 const searchTypes = [
   { label: "全部", value: "all" },
@@ -28,143 +22,125 @@ const searchTypes = [
 
 type SearchType = (typeof searchTypes)[number]["value"];
 
-function normalizeType(value?: string): SearchType {
-  return searchTypes.some((item) => item.value === value)
-    ? (value as SearchType)
-    : "all";
-}
-
-function buildTypeHref(keyword: string, type: SearchType) {
+function searchHref(keyword: string, type: SearchType) {
   const params = new URLSearchParams();
   if (keyword) params.set("q", keyword);
   if (type !== "all") params.set("type", type);
-  const query = params.toString();
-  return query ? `/search?${query}` : "/search";
+  return params.size ? `/search?${params}` : "/search";
 }
 
-function includesKeyword(value: string | null | undefined, keyword: string) {
-  return value?.toLowerCase().includes(keyword.toLowerCase()) ?? false;
-}
-
-function filterTaxonomies<T extends Category | Tag>(
-  items: T[],
-  keyword: string,
-) {
-  if (!keyword) return [];
-  return items.filter(
-    (item) =>
-      includesKeyword(item.name, keyword) ||
-      includesKeyword(item.slug, keyword) ||
-      includesKeyword(item.description, keyword),
+async function matchingTopics(section: "categories" | "tags", keyword: string) {
+  const topics = await loadTopics(section);
+  const query = keyword.toLowerCase();
+  return topics?.filter((topic) =>
+    [topic.name, topic.slug, topic.description].some((value) =>
+      value?.toLowerCase().includes(query),
+    ),
   );
 }
 
-function canShow(activeType: SearchType, type: SearchType) {
-  return activeType === "all" || activeType === type;
+async function SearchResults({
+  keyword,
+  type,
+  page,
+}: {
+  keyword: string;
+  type: SearchType;
+  page: number;
+}) {
+  // Articles and library entries are two views of the same records.
+  const params = new URLSearchParams({ keyword, page: String(page) });
+  const [posts, categories, tags] = await Promise.all([
+    type === "all" || type === "posts" || type === "docs"
+      ? safeApiFetch<Paginated<Post> | null>(`/posts/search?${params}`, null)
+      : undefined,
+    type === "all" || type === "categories"
+      ? matchingTopics("categories", keyword)
+      : [],
+    type === "all" || type === "tags" ? matchingTopics("tags", keyword) : [],
+  ]);
+  const failed = posts === null || !categories || !tags;
+  if (!posts?.total && !categories?.length && !tags?.length) {
+    return failed ? (
+      <EmptyState title="搜索失败，请稍后重试" />
+    ) : (
+      <EmptyState title="没有找到相关内容" description="可以尝试更换关键词" />
+    );
+  }
+
+  return (
+    <>
+      {failed && <p role="status">部分搜索结果加载失败，请稍后重试。</p>}
+      {[
+        { label: "分类", items: categories },
+        { label: "标签", items: tags },
+      ].map(({ label, items }) => {
+        if (!items?.length) return null;
+        return (
+          <section className="archive-matches" key={label}>
+            <h2>{label}</h2>
+            <div>
+              {items.map((item) => (
+                <Link
+                  key={item.id}
+                  href={item.href}
+                  title={item.description ?? undefined}
+                  prefetch={false}
+                >
+                  {item.name} <small>{item.count}</small>
+                </Link>
+              ))}
+            </div>
+          </section>
+        );
+      })}
+      {posts && posts.total > 0 && (
+        <ArchiveFeed
+          posts={posts}
+          heading={<h2>{type === "docs" ? "知识库文档" : "相关文章"}</h2>}
+          docs={type === "docs"}
+        />
+      )}
+    </>
+  );
 }
 
 export default async function SearchPage({
   searchParams,
 }: {
-  searchParams?: Promise<{ q?: string; type?: string; page?: string }>;
+  searchParams: Promise<{ q?: string; type?: string; page?: string }>;
 }) {
-  const query = (await searchParams) ?? {};
-  const keyword = query.q?.trim() ?? "";
-  const activeType = normalizeType(query.type);
-
-  const [posts, categories, tags] = await Promise.all([
-    keyword
-      ? safeApiFetch<Paginated<Post>>(
-          `/posts/search?keyword=${encodeURIComponent(keyword)}&page=${Number(query.page) || 1}`,
-          offlinePosts({ keyword }),
-        )
-      : Promise.resolve(emptyPage),
-    keyword
-      ? safeApiFetch<Category[]>("/categories", fallbackCategories)
-      : Promise.resolve([]),
-    keyword ? safeApiFetch<Tag[]>("/tags", fallbackTags) : Promise.resolve([]),
-  ]);
-
-  const categoryResults = filterTaxonomies(categories, keyword);
-  const tagResults = filterTaxonomies(tags, keyword);
-  const showPosts = canShow(activeType, "posts");
-  const showDocs = canShow(activeType, "docs");
-  const showCategories = canShow(activeType, "categories");
-  const showTags = canShow(activeType, "tags");
-  const hasResults =
-    keyword &&
-    ((showPosts && posts.items.length > 0) ||
-      (showDocs && posts.items.length > 0) ||
-      (showCategories && categoryResults.length > 0) ||
-      (showTags && tagResults.length > 0));
+  const query = await searchParams;
+  const keyword = typeof query.q === "string" ? query.q.trim() : "";
+  const activeType =
+    searchTypes.find((item) => item.value === query.type)?.value ?? "all";
 
   return (
-    <JournalPage kicker="Search" title="站内搜索">
-      <SearchForm activeType={activeType} initialKeyword={keyword} />
-      <nav aria-label="筛选结果" className="mb-10 mt-5 flex flex-wrap gap-2">
-        {searchTypes.map((type) => (
-          <LinkButton
-            key={type.value}
-            size="sm"
-            variant={activeType === type.value ? "primary" : "ghost"}
-            aria-current={activeType === type.value ? "page" : undefined}
-            href={buildTypeHref(keyword, type.value)}
-            className="rounded-full"
-          >
-            {type.label}
-          </LinkButton>
-        ))}
-      </nav>
-      {!keyword ? (
-        <EmptyState title="输入关键词开始搜索" />
-      ) : !hasResults ? (
-        <EmptyState title="没有找到相关内容" description="可以尝试更换关键词" />
+    <ArchivePage
+      section="search"
+      index={
+        <ArchiveIndex
+          title="搜索范围"
+          items={searchTypes.map(({ label, value }) => ({
+            label,
+            href: searchHref(keyword, value),
+            current: activeType === value,
+          }))}
+        />
+      }
+    >
+      <div className="archive-search">
+        <SearchForm activeType={activeType} initialKeyword={keyword} />
+      </div>
+      {keyword ? (
+        <SearchResults
+          keyword={keyword}
+          type={activeType}
+          page={archivePageNumber(query.page)}
+        />
       ) : (
-        <div className="space-y-10">
-          {showPosts && posts.items.length > 0 && <PostGallery posts={posts} />}
-          {showDocs && posts.items.length > 0 && (
-            <section>
-              <h2 className="journal-heading">知识库文档</h2>
-              {posts.items.map((post) => (
-                <Link
-                  className="journal-row"
-                  href={"/docs/" + post.slug}
-                  key={post.id}
-                >
-                  {post.title}
-                  <time className="ml-auto hidden sm:block">
-                    {formatDate(post.updated_at)}
-                  </time>
-                </Link>
-              ))}
-              {!showPosts && (
-                <JournalPagination page={posts.page} pages={posts.pages} />
-              )}
-            </section>
-          )}
-          {showCategories && categoryResults.length > 0 && (
-            <section>
-              <h2 className="journal-heading">分类</h2>
-              {categoryResults.map((item) => (
-                <Link
-                  key={item.id}
-                  href={"/categories/" + item.slug}
-                  className="journal-row"
-                >
-                  {item.name}
-                  <span>{item.description}</span>
-                </Link>
-              ))}
-            </section>
-          )}
-          {showTags && tagResults.length > 0 && (
-            <section>
-              <h2 className="journal-heading mb-5">标签</h2>
-              <TopicLinks tags={tagResults} />
-            </section>
-          )}
-        </div>
+        <EmptyState title="输入关键词开始搜索" />
       )}
-    </JournalPage>
+    </ArchivePage>
   );
 }

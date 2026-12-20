@@ -1,0 +1,86 @@
+.site-shell.journal-reader {
+  padding-block: var(--space-8) var(--journal-section);
+}
+.site-shell.journal-reader article > h1 {
+  margin-top: var(--space-4);
+  font-size: clamp(var(--journal-heading), 2.6vw, 2.5rem);
+}
+.journal-reader .post-meta {
+  margin-block: var(--space-3) 0;
+  row-gap: var(--space-1);
+}
+.journal-reader .reader-body {
+  margin-top: var(--space-6);
+  padding-top: var(--space-6);
+  border-top: 1px solid var(--border);
+}
+.journal-reader .reader-cover + .reader-body {
+  padding-top: 0;
+  border: 0;
+}
+.journal-reader .reading {
+  color: var(--foreground);
+}
+.journal-reader .reading .markdown-heading {
+  scroll-margin-top: 0;
+  text-wrap: pretty;
+}
+.journal-reader .reading > :first-child,
+.journal-reader .reading blockquote > :first-child {
+  margin-top: 0;
+}
+.journal-reader .reading blockquote > :last-child {
+  margin-bottom: 0;
+}
+.journal-reader .reading .code-panel {
+  box-shadow: none;
+}
+.journal-reader .reading .code-panel__number {
+  color: var(--muted-foreground);
+}
+
+/* Keep long directories scrollable and leave room for the full title. */
+.journal-reader :is(.docs-sidebar__inner, .toc-panel > div) {
+  max-height: calc(100dvh - var(--journal-header) - var(--space-8));
+  overflow-y: auto;
+  padding: var(--space-3);
+  box-shadow: none;
+}
+.journal-reader :is(.toc-panel .toc-list, .docs-tree__children--open) {
+  max-height: none;
+}
+.journal-reader .docs-tree__children:not(.docs-tree__children--open) {
+  display: none;
+}
+.journal-reader .docs-tree__date {
+  display: none;
+}
+.journal-reader :is(.docs-tree__link, .toc-link) {
+  font-weight: var(--font-weight-medium);
+}
+.journal-reader .docs-tree__link .truncate {
+  white-space: normal;
+  padding-block: var(--space-2);
+}
+
+/* At tablet widths keep the document tree, but fold the outline into the article. */
+@media (min-width: 64rem) and (max-width: 79.99rem) {
+  .site-shell.journal-reader[data-library="true"]:has(.toc-panel) {
+    grid-template-columns: 14rem minmax(0, 52rem);
+  }
+  .journal-reader[data-library="true"] .toc-panel {
+    display: none;
+  }
+  .journal-reader[data-library="true"] .toc-mobile {
+    display: block;
+  }
+}
+@media (max-width: 63.99rem) {
+  .journal-reader .docs-drawer {
+    margin-bottom: 0;
+  }
+  .journal-reader .markdown-heading__anchor {
+    left: calc(-1 * var(--space-5));
+    font-size: var(--font-size-base);
+  }
+}

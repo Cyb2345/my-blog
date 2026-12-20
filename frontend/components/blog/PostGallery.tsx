@@ -42,52 +42,57 @@ export function PostGallery({
 }) {
   const [list, setList] = useState(false);
   const [active, setActive] = useState<number | null>(null);
-  const topics = new Map(
-    posts.items.flatMap(({ category }) =>
-      category ? [[category.id, category.name] as const] : [],
-    ),
-  );
+  const topics = new Map<number, string>();
+  if (recent) {
+    for (const { category } of posts.items) {
+      if (category?.name.trim() && category.slug.trim()) {
+        topics.set(category.id, category.name.trim());
+      }
+    }
+  }
+  const selected =
+    topics.size > 1 && active !== null && topics.has(active) ? active : null;
   const filtered =
-    active !== null && topics.has(active)
-      ? posts.items.filter((post) => post.category?.id === active)
-      : posts.items;
+    selected === null
+      ? posts.items
+      : posts.items.filter((post) => post.category?.id === selected);
+  const spread = recent && !list && filtered.length >= 3;
+
   return (
-    <>
+    <section aria-label={recent ? "最新文章" : "文章"}>
       <div className="gallery-bar">
-        <h2 className="journal-heading">
-          {recent ? "最新文章" : "文章列表"}
-          <sup aria-live="polite">
-            {String(recent ? filtered.length : posts.total).padStart(2, "0")}
-          </sup>
-        </h2>
-        <div className="gallery-controls">
-          {topics.size > 1 && recent && (
-            <div
-              className="gallery-filters"
-              role="group"
-              aria-label="筛选最新文章"
+        {recent && <h2>最新文章</h2>}
+        <span className="gallery-count" aria-live="polite">
+          {recent ? filtered.length : posts.total} 篇
+        </span>
+        {topics.size > 1 && (
+          <div
+            className="gallery-filters"
+            role="group"
+            aria-label="筛选最新文章"
+          >
+            <Button
+              variant="ghost"
+              size="sm"
+              aria-pressed={selected === null}
+              onClick={() => setActive(null)}
             >
+              全部
+            </Button>
+            {Array.from(topics, ([id, label]) => (
               <Button
+                key={id}
                 variant="ghost"
                 size="sm"
-                aria-pressed={active === null}
-                onClick={() => setActive(null)}
+                aria-pressed={selected === id}
+                onClick={() => setActive(id)}
               >
-                全部
+                {label}
               </Button>
-              {Array.from(topics, ([id, label]) => (
-                <Button
-                  key={id}
-                  variant="ghost"
-                  size="sm"
-                  aria-pressed={active === id}
-                  onClick={() => setActive(id)}
-                >
-                  {label}
-                </Button>
-              ))}
-            </div>
-          )}
+            ))}
+          </div>
+        )}
+        {filtered.length > 0 && (
           <div
             className="gallery-switch"
             role="group"
@@ -112,21 +117,24 @@ export function PostGallery({
               <List />
             </IconButton>
           </div>
-        </div>
+        )}
       </div>
       {filtered.length ? (
-        <div className="post-gallery" data-list={list}>
+        <div
+          className={spread ? "post-gallery post-spread" : "post-gallery"}
+          data-list={list}
+        >
           {filtered.map((post) => (
-            <PostCard key={post.id} post={post} />
+            <PostCard key={post.id} post={post} recent={recent} />
           ))}
         </div>
       ) : (
         <EmptyState
           title="暂无文章"
-          description="可以换个关键词或浏览其他分类。"
+          description={recent ? undefined : "可以换个关键词或浏览其他分类。"}
         />
       )}
       {!recent && <JournalPagination page={posts.page} pages={posts.pages} />}
-    </>
+    </section>
   );
 }

@@ -475,12 +475,10 @@ function AdminShellContent({ children }: { children: ReactNode }) {
               values.findIndex((candidate) => candidate.href === tab.href) ===
               index,
           );
-          setTabs(
-            [
-              dashboardTab,
-              ...unique.filter((tab) => tab.href !== dashboardTab.href),
-            ].slice(0, 12),
-          );
+          setTabs([
+            dashboardTab,
+            ...unique.filter((tab) => tab.href !== dashboardTab.href),
+          ]);
         }
       } catch {
         window.localStorage.removeItem(tabsStorageKey);
@@ -499,13 +497,7 @@ function AdminShellContent({ children }: { children: ReactNode }) {
           tab.href === current ? { ...tab, label: currentTabLabel } : tab,
         );
       }
-      const nextTabs = [
-        ...currentTabs,
-        { href: current, label: currentTabLabel },
-      ];
-      return nextTabs.length > 12
-        ? [dashboardTab, ...nextTabs.filter((tab) => !tab.pinned).slice(-11)]
-        : nextTabs;
+      return [...currentTabs, { href: current, label: currentTabLabel }];
     });
   }, [current, currentTabLabel, tabsHydrated]);
 

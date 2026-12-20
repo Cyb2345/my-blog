@@ -77,3 +77,49 @@ test("offline filters match category and tag counts, and searches ignore case", 
     offlinePosts({}).items.every((post) => post.status === "published"),
   );
 });
+
+const { publicNavigation, currentSection } =
+  await loadLibrary("publicNavigation");
+test("archive routes share one navigation item and keep direct URLs", () => {
+  const items = [
+    "/",
+    "/posts",
+    "/categories",
+    "/tags",
+    "/timeline",
+    "/docs",
+    "/message",
+    "/about",
+  ].map((href) => ({ href, is_visible: true }));
+  const links = publicNavigation(items, false);
+  assert.deepEqual(
+    links.map(({ href }) => href),
+    ["/", "/posts", "/docs", "/about"],
+  );
+  for (const path of [
+    "/categories",
+    "/tags/docker",
+    "/timeline",
+    "/search",
+    "/posts/example",
+  ]) {
+    assert.equal(currentSection(path, links), "/posts");
+  }
+  assert.equal(currentSection("/docs/example", links), "/docs");
+  assert.equal(currentSection("/tags-extra", links), undefined);
+});
+
+test("custom navigation preserves a standalone topic link and its target", () => {
+  const tag = {
+    href: "/tags",
+    is_visible: true,
+    target: "blank",
+    label: "专题",
+  };
+  const links = publicNavigation(
+    [{ href: "/posts", is_visible: false }, tag],
+    true,
+  );
+  assert.deepEqual(links, [tag]);
+  assert.equal(currentSection("/tags/docker", links), "/tags");
+});

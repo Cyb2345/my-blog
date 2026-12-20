@@ -15,16 +15,13 @@ export function Footer({
   const pathname = usePathname();
   if (pathname.startsWith("/admin")) return null;
   return (
-    <footer className="site-shell flex flex-wrap items-center justify-between gap-5 border-t border-border py-8 text-sm text-muted-foreground">
+    <footer className="site-shell flex flex-wrap items-center justify-between gap-3 border-t border-border py-5 text-sm text-muted-foreground">
       <p>
         © {new Date().getFullYear()} {name || "技术札记"}{" "}
-        <span className="ml-3 hidden sm:inline">
-          {subtitle || "Ops, DevOps, Python"}
-        </span>
+        {subtitle && <span className="ml-3 hidden sm:inline">{subtitle}</span>}
       </p>
       <div className="flex items-center gap-5">
-        <Link href="/timeline">时间线</Link>
-        <Link href="/docs">知识库</Link>
+        <Link href="/posts">文章归档</Link>
         <Link href="/about">关于</Link>
         <IconButton
           label="回到顶部"

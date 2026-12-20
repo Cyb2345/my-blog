@@ -11,6 +11,9 @@ import { serverApiFetch } from "@/lib/serverApi";
 
 import "./globals.css";
 import "@/styles/journal.css";
+import "@/styles/home.css";
+import "@/styles/archive.css";
+import "@/styles/reading.css";
 import "@/styles/workspace.css";
 
 import type { NavigationItem, SiteConfig } from "@/types/blog";

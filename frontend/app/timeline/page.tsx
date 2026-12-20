@@ -1,61 +1,58 @@
-import { ArrowUpRight } from "lucide-react";
-import Link from "next/link";
-import { JournalPage } from "@/components/blog/JournalPage";
-import { JournalPagination } from "@/components/blog/PostGallery";
-import { EmptyState } from "@/components/ui/empty-state";
+import { ArchiveFeed, ArchiveRows } from "@/components/blog/ArchiveFeed";
+import {
+  ArchiveIndex,
+  ArchivePage,
+  archivePageNumber,
+} from "@/components/blog/ArchivePage";
 import { safeApiFetch } from "@/lib/api";
-import { fallbackPage } from "@/lib/fallback";
 import { formatDate } from "@/lib/utils";
 import type { Paginated, Post } from "@/types/blog";
+
+function published(post: Post) {
+  return post.published_at ?? post.created_at;
+}
 
 export default async function TimelinePage({
   searchParams,
 }: {
   searchParams: Promise<{ page?: string }>;
 }) {
-  const page = Number((await searchParams).page) || 1;
-  const posts = await safeApiFetch<Paginated<Post>>(
-    "/posts?page_size=100&page=" + page,
-    fallbackPage,
+  const page = archivePageNumber((await searchParams).page);
+  const posts = await safeApiFetch<Paginated<Post> | null>(
+    `/posts?page_size=100&page=${page}`,
+    null,
   );
-  const groups = Object.groupBy(posts.items, (post) =>
-    formatDate(post.published_at ?? post.created_at).slice(0, 4),
+  // The public endpoint puts pinned posts first. Restore date order on this page.
+  const items = (posts?.items ?? [])
+    .slice()
+    .sort((a, b) => Date.parse(published(b)) - Date.parse(published(a)));
+  const groups = Object.groupBy(items, (post) =>
+    formatDate(published(post)).slice(0, 4),
   );
+  const years = Object.keys(groups).sort().reverse();
+
   return (
-    <JournalPage kicker="Timeline" title="时间线">
-      {!posts.items.length && <EmptyState title="暂无文章" />}
-      {Object.keys(groups)
-        .sort()
-        .reverse()
-        .map((year) => (
-          <section key={year} className="journal-chapter">
+    <ArchivePage
+      section="timeline"
+      index={
+        <ArchiveIndex
+          title={posts && posts.pages > 1 ? "本页年份" : "按年份浏览"}
+          items={years.map((year) => ({
+            label: `${year} 年`,
+            href: `#year-${year}`,
+            count: groups[year]?.length,
+          }))}
+        />
+      }
+    >
+      <ArchiveFeed posts={posts} heading={<h2>按发布时间</h2>}>
+        {years.map((year) => (
+          <section key={year} id={`year-${year}`} className="archive-year">
             <h2>{year}</h2>
-            <div>
-              {groups[year]?.map((post) => (
-                <Link
-                  href={"/posts/" + post.slug}
-                  className="journal-row"
-                  key={post.id}
-                >
-                  <time className="shrink-0">
-                    {formatDate(post.published_at ?? post.created_at).slice(5)}
-                  </time>
-                  <div>
-                    <strong>{post.title}</strong>
-                    <p className="mt-2 line-clamp-2 text-sm text-muted-foreground">
-                      {post.summary}
-                    </p>
-                  </div>
-                  <span className="ml-auto hidden sm:block">
-                    {post.category?.name}
-                  </span>
-                  <ArrowUpRight />
-                </Link>
-              ))}
-            </div>
+            <ArchiveRows items={groups[year] ?? []} />
           </section>
         ))}
-      <JournalPagination page={posts.page} pages={posts.pages} />
-    </JournalPage>
+      </ArchiveFeed>
+    </ArchivePage>
   );
 }
