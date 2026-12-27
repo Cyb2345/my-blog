@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
+from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -7,6 +8,7 @@ from app.models.media import MediaAsset
 from app.models.user import User
 from app.schemas.site import MediaAssetRead
 from app.services.storage_service import upload_image_to_storage
+from app.services.yuque_service import download_image
 from app.utils.response import ok
 
 router = APIRouter(prefix="/admin", tags=["admin-media"])
@@ -19,6 +21,24 @@ def upload_image(
     db: Session = Depends(get_db),
     current_user: User = Depends(require_admin),
 ):
+    return _save_image(file, usage_type, db, current_user)
+
+
+class YuqueImage(BaseModel):
+    url: str = Field(min_length=1, max_length=4096)
+
+
+@router.post("/uploads/yuque")
+def import_yuque_image(
+    payload: YuqueImage,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_admin),
+):
+    file = download_image(payload.url)
+    return _save_image(file, "article_image", db, current_user)
+
+
+def _save_image(file: UploadFile, usage_type: str, db: Session, current_user: User):
     data = upload_image_to_storage(file, usage_type, db)
     asset = MediaAsset(**data, is_active=True, created_by_id=current_user.id)
     db.add(asset)

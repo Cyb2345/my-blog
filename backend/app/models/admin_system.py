@@ -83,3 +83,11 @@ class AdminMenu(TimestampMixin, Base):
     sort_order: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     is_system: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+
+
+class YuqueConnection(TimestampMixin, Base):
+    __tablename__ = "yuque_connections"
+
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    namespace: Mapped[str] = mapped_column(String(255), nullable=False)
+    token_encrypted: Mapped[str] = mapped_column(Text, nullable=False)

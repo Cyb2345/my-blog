@@ -61,6 +61,8 @@ import {
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { adminRequest, adminUpload } from "@/lib/auth";
+import { useArticleImages } from "@/components/admin/useArticleImages";
+import { articleMarkdown } from "@/lib/article-images";
 import { normalizeYuqueMarkdown } from "@/lib/markdown";
 import { cn, getAssetUrl, getPostCover, normalizeSlug } from "@/lib/utils";
 import type { Category, MediaAsset, Post, Tag } from "@/types/blog";
@@ -120,62 +122,6 @@ function fallbackSlug(title: string) {
   return normalizeSlug(title) || `post-${Date.now()}`;
 }
 
-function looksLikeHtmlDocument(value: string) {
-  return (
-    /<\/(p|h[1-6]|ul|ol|li|blockquote|pre|table|div)>/i.test(value) ||
-    /<[^>]+data-line=/i.test(value)
-  );
-}
-
-function nodeToMarkdown(node: ChildNode): string {
-  if (node.nodeType === 3) return node.textContent ?? "";
-  if (node.nodeType !== 1) return "";
-
-  const element = node as HTMLElement;
-  const tag = element.tagName.toLowerCase();
-  const children = Array.from(element.childNodes).map(nodeToMarkdown).join("");
-  const text = children.trim();
-
-  if (!text && tag !== "br" && tag !== "hr") return "";
-  if (tag === "br") return "\n";
-  if (tag === "hr") return "\n---\n\n";
-  if (tag === "p" || tag === "div") return `${children.trim()}\n\n`;
-  if (/^h[1-6]$/.test(tag)) return `${"#".repeat(Number(tag[1]))} ${text}\n\n`;
-  if (tag === "strong" || tag === "b") return `**${children}**`;
-  if (tag === "em" || tag === "i") return `*${children}*`;
-  if (tag === "del" || tag === "s") return `~~${children}~~`;
-  if (tag === "blockquote")
-    return `${text
-      .split("\n")
-      .map((line) => `> ${line}`)
-      .join("\n")}\n\n`;
-  if (tag === "code") return `\`${children}\``;
-  if (tag === "pre")
-    return `\n\`\`\`\n${element.textContent?.trim() ?? ""}\n\`\`\`\n\n`;
-  if (tag === "a")
-    return `[${children}](${element.getAttribute("href") ?? "#"})`;
-  if (tag === "img")
-    return `![${element.getAttribute("alt") ?? "图片"}](${element.getAttribute("src") ?? ""})\n\n`;
-  if (tag === "li") return `- ${text}\n`;
-  if (tag === "ul" || tag === "ol") return `${children}\n`;
-  if (tag === "tr")
-    return `${Array.from(element.children)
-      .map((child) => child.textContent?.trim() ?? "")
-      .join(" | ")}\n`;
-  if (tag === "table") return `${element.textContent?.trim() ?? children}\n\n`;
-  return children;
-}
-
-function previewMarkdown(content: string) {
-  if (!looksLikeHtmlDocument(content)) return content;
-  if (typeof window === "undefined") return content.replace(/<[^>]*>/g, "");
-  const document = new DOMParser().parseFromString(content, "text/html");
-  return Array.from(document.body.childNodes)
-    .map(nodeToMarkdown)
-    .join("")
-    .trim();
-}
-
 function RequiredLabel({ children }: { children: string }) {
   return (
     <span>
@@ -198,10 +144,7 @@ export function PostModalEditor({
   const [loadingPost, setLoadingPost] = useState(false);
   const [saving, setSaving] = useState(false);
   const [uploadingCover, setUploadingCover] = useState(false);
-  const [uploadingImage, setUploadingImage] = useState(false);
   const [coverUploadProgress, setCoverUploadProgress] =
-    useState<UploadProgressItem | null>(null);
-  const [imageUploadProgress, setImageUploadProgress] =
     useState<UploadProgressItem | null>(null);
   const [fullscreen, setFullscreen] = useState(false);
   const [syncScroll, setSyncScroll] = useState(true);
@@ -220,7 +163,8 @@ export function PostModalEditor({
   const [editorTags, setEditorTags] = useState<Tag[]>(tags);
   const imageInputRef = useRef<HTMLInputElement | null>(null);
   const coverFileInputRef = useRef<HTMLInputElement | null>(null);
-  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const images = useArticleImages(form.content, setContent);
+  const { textareaRef } = images;
   const previewRef = useRef<HTMLDivElement | null>(null);
   const syncingScrollRef = useRef(false);
   const contentPastRef = useRef<string[]>([]);
@@ -278,7 +222,7 @@ export function PostModalEditor({
   }, [tags]);
 
   const renderedPreview = useMemo(
-    () => previewMarkdown(form.content),
+    () => articleMarkdown(form.content),
     [form.content],
   );
 
@@ -397,53 +341,6 @@ export function PostModalEditor({
     });
   }
 
-  async function uploadArticleImage(file: File | null) {
-    if (!file) return;
-    setUploadingImage(true);
-    setImageUploadProgress({
-      fileName: file.name,
-      progress: 0,
-      status: "uploading",
-    });
-    setError("");
-    const formData = new FormData();
-    formData.append("file", file);
-    formData.append("usage_type", "article_image");
-    try {
-      const asset = await adminUpload<MediaAsset>(
-        "/admin/uploads/image",
-        formData,
-        {
-          onProgress: (progress) =>
-            setImageUploadProgress({
-              fileName: file.name,
-              progress,
-              status: "uploading",
-            }),
-        },
-      );
-      setImageUploadProgress({
-        fileName: file.name,
-        progress: 100,
-        status: "success",
-      });
-      const alt = asset.original_name?.replace(/\.[^.]+$/, "") || "图片";
-      insertMarkdown(`![${alt}](`, ")", asset.url);
-    } catch (err) {
-      const message =
-        err instanceof Error ? err.message : "正文图片上传失败，请重试";
-      setError(message);
-      setImageUploadProgress({
-        fileName: file.name,
-        progress: 100,
-        status: "error",
-        error: message,
-      });
-    } finally {
-      setUploadingImage(false);
-    }
-  }
-
   async function uploadCover(file: File | null) {
     if (!file) return;
     setUploadingCover(true);
@@ -547,6 +444,7 @@ export function PostModalEditor({
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (images.busy || loadingPost || saving) return;
     const editorForm = event.currentTarget;
     const title = form.title.trim();
     const content = form.content.trim();
@@ -678,7 +576,7 @@ export function PostModalEditor({
       size={fullscreen ? "full" : "xl"}
       onClose={() => {
         if (fullscreen) setFullscreen(false);
-        else if (!saving) onClose();
+        else if (!saving && !images.busy) onClose();
       }}
       footer={
         <>
@@ -686,14 +584,14 @@ export function PostModalEditor({
             type="button"
             variant="ghost"
             onClick={onClose}
-            disabled={saving}
+            disabled={saving || images.busy}
           >
             取消
           </Button>
           <Button
             type="submit"
             form="post-modal-editor-form"
-            disabled={saving || loadingPost}
+            disabled={saving || loadingPost || images.busy}
           >
             {saving ? "提交中..." : "提交"}
           </Button>
@@ -895,6 +793,7 @@ export function PostModalEditor({
                     key={item.label}
                     variant="ghost"
                     size="sm"
+                    disabled={images.busy || loadingPost || saving}
                     onClick={item.action}
                     label={item.label}
                   >
@@ -905,40 +804,54 @@ export function PostModalEditor({
               <IconButton
                 variant="ghost"
                 size="sm"
-                label="插入图片"
-                disabled={uploadingImage}
+                label="插入图片（支持直接粘贴截图）"
+                disabled={images.busy || loadingPost || saving}
                 onClick={() => imageInputRef.current?.click()}
               >
                 <ImageIcon />
               </IconButton>
               <input
                 ref={imageInputRef}
+                multiple
                 type="file"
                 accept="image/jpeg,image/png,image/webp"
                 hidden
                 onChange={(event) => {
-                  void uploadArticleImage(event.target.files?.[0] ?? null);
+                  void images.uploadFiles(Array.from(event.target.files ?? []));
                   event.target.value = "";
                 }}
               />
               <Button
                 variant="ghost"
                 size="sm"
-                onClick={() => setContent(normalizeYuqueMarkdown(form.content))}
+                disabled={images.busy || loadingPost || saving}
+                onClick={() =>
+                  setContent(
+                    normalizeYuqueMarkdown(articleMarkdown(form.content)),
+                  )
+                }
               >
                 <WandSparkles />
                 整理语雀文本
               </Button>
+              {images.canRetry && (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  disabled={images.busy || loadingPost || saving}
+                  onClick={images.retry}
+                >
+                  <Upload /> 转存图片
+                </Button>
+              )}
               <span className="ml-auto text-xs font-bold text-muted-foreground">
-                {uploadingImage
-                  ? "图片上传中..."
-                  : `${form.content.length} 字符`}
+                {images.busy ? "图片上传中..." : `${form.content.length} 字符`}
               </span>
               {fullscreen ? (
                 <Button
                   type="submit"
                   form="post-modal-editor-form"
-                  disabled={saving || loadingPost}
+                  disabled={saving || loadingPost || images.busy}
                   className="min-h-9 px-3 py-1 text-xs"
                 >
                   {saving ? "提交中..." : "提交"}
@@ -963,7 +876,7 @@ export function PostModalEditor({
               </IconButton>
             </div>
             {fullscreen && <ModalError message={error} />}
-            <UploadProgress item={imageUploadProgress} />
+            <UploadProgress item={images.progress} />
             <div
               className={cn(
                 "grid",
@@ -974,6 +887,8 @@ export function PostModalEditor({
               <Textarea
                 aria-label="文章内容"
                 ref={textareaRef}
+                onPaste={images.onPaste}
+                readOnly={images.busy || saving || loadingPost}
                 value={form.content}
                 onChange={(event) => setContent(event.target.value)}
                 onScroll={handleEditorScroll}
@@ -983,7 +898,7 @@ export function PostModalEditor({
                   "min-h-[460px] resize-y border-0 bg-card px-4 py-4 font-mono text-sm leading-7 text-foreground outline-none ring-[var(--admin-focus-ring)] focus:ring-4 font-normal rounded-none",
                   fullscreen && "h-full min-h-0 resize-none overflow-auto",
                 )}
-                placeholder="在这里编写 Markdown 内容..."
+                placeholder="编写 Markdown，可直接粘贴截图或带图片的语雀文档"
               />
               {showPreview ? (
                 <div

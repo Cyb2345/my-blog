@@ -21,6 +21,8 @@
   --journal-content-width: 72rem;
   --journal-gutter: clamp(1.25rem, 5.8vw, 7rem);
   --journal-header: 4.5rem;
+  --journal-hero-height: clamp(31rem, 36vw, 42rem);
+  --journal-hero-height-mobile: 32rem;
   --journal-gap: clamp(1.25rem, 2vw, 2rem);
   --journal-section: clamp(2.75rem, 5vw, 5rem);
   --journal-display: clamp(2.25rem, 4vw, 4rem);

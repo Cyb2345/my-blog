@@ -33,6 +33,7 @@ import {
   useTableSettings,
 } from "@/components/admin/DataTableToolbar";
 import { DeleteConfirmDialog } from "@/components/admin/DeleteConfirmDialog";
+import { YuqueImport } from "@/components/admin/YuqueImport";
 import { PostModalEditor } from "@/components/admin/PostModalEditor";
 import {
   PostCategorySelect,
@@ -794,6 +795,13 @@ export default function AdminPostsPage() {
               <Plus className="h-4 w-4" aria-hidden="true" />
               新增
             </Button>
+            <YuqueImport
+              onImported={(message) => {
+                resetSearch();
+                setNotice(message);
+                if (pageNumber === 1 && activeQuery === emptyQuery) void load();
+              }}
+            />
             <Button
               type="button"
               variant="danger"
@@ -835,15 +843,17 @@ export default function AdminPostsPage() {
         }
       />
 
-      <PostModalEditor
-        open={Boolean(modal)}
-        mode={modal?.mode ?? "create"}
-        post={modal?.mode === "edit" ? modal.post : null}
-        categories={categories}
-        tags={tags}
-        onClose={() => setModal(null)}
-        onSaved={(message) => void handleSaved(message)}
-      />
+      {modal && (
+        <PostModalEditor
+          open
+          mode={modal.mode}
+          post={modal.mode === "edit" ? modal.post : null}
+          categories={categories}
+          tags={tags}
+          onClose={() => setModal(null)}
+          onSaved={(message) => void handleSaved(message)}
+        />
+      )}
       <DeleteConfirmDialog
         open={Boolean(deleteState)}
         description={deleteDescription()}

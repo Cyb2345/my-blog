@@ -25,6 +25,7 @@ from app.api.v1 import (
     tags,
     uploads,
     users,
+    yuque,
 )
 from app.core.config import get_settings
 from app.middleware.audit import AuditLogMiddleware
@@ -42,7 +43,10 @@ async def http_exception_handler(_: Request, exc: StarletteHTTPException):
 
 
 @app.exception_handler(RequestValidationError)
-async def validation_exception_handler(_: Request, exc: RequestValidationError):
+async def validation_exception_handler(request: Request, exc: RequestValidationError):
+    if request.url.path == f"{settings.API_V1_PREFIX}/admin/yuque/connection":
+        # Pydantic errors can include the entire submitted object, including the token.
+        return JSONResponse(status_code=422, content=error(422, "请检查语雀知识库地址和访问令牌"))
     return JSONResponse(status_code=422, content=error(422, "请求参数无效", jsonable_encoder(exc.errors())))
 
 app.add_middleware(
@@ -73,6 +77,7 @@ app.include_router(links.router, prefix=api_prefix)
 app.include_router(links.admin_router, prefix=api_prefix)
 app.include_router(uploads.router, prefix=api_prefix)
 app.include_router(users.router, prefix=api_prefix)
+app.include_router(yuque.router, prefix=api_prefix)
 app.include_router(site.router, prefix=api_prefix)
 app.include_router(admin.router, prefix=api_prefix)
 app.include_router(monitor.router, prefix=api_prefix)

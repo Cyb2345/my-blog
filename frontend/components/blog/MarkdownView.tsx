@@ -8,6 +8,7 @@ import type { Components } from "react-markdown";
 import remarkBreaks from "remark-breaks";
 import remarkGfm from "remark-gfm";
 
+import { getAssetUrl } from "@/lib/utils";
 import { headingId } from "@/lib/markdown";
 
 type MarkdownNode = {
@@ -143,6 +144,19 @@ export function MarkdownView({ content }: { content: string }) {
             },
             code({ className, children }) {
               return <code className={className}>{children}</code>;
+            },
+            img({ src, alt, title }) {
+              // Article images may be served from any configured media provider.
+              return src ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={getAssetUrl(src)}
+                  alt={alt ?? ""}
+                  title={title}
+                  loading="lazy"
+                  referrerPolicy="no-referrer"
+                />
+              ) : null;
             },
             a({ children, href }) {
               return (

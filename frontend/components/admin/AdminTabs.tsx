@@ -114,8 +114,16 @@ function TabStrip({ tabs, activeHref, onNavigate, onClose }: AdminTabsProps) {
         variant="ghost"
         label={`${t("关闭")} ${t(tab.label)}`}
         className="size-5 shrink-0 text-current [&_svg]:size-3"
-        onClick={() => {
-          setOpen(false);
+        onClick={(event) => {
+          // Keep focus in the popover when the focused close button disappears.
+          const row = event.currentTarget.parentElement;
+          if (row && !strip.current?.contains(row)) {
+            const neighbor =
+              row.nextElementSibling ?? row.previousElementSibling;
+            neighbor
+              ?.querySelector<HTMLButtonElement>("[data-admin-href]")
+              ?.focus();
+          }
           onClose(tab.href);
         }}
       >

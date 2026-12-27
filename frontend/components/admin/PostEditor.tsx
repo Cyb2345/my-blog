@@ -27,6 +27,8 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { adminRequest, adminUpload } from "@/lib/auth";
+import { useArticleImages } from "@/components/admin/useArticleImages";
+import { articleMarkdown } from "@/lib/article-images";
 import { normalizeYuqueMarkdown } from "@/lib/markdown";
 import { cn, getPostCover } from "@/lib/utils";
 import type { Category, MediaAsset, Post, Tag } from "@/types/blog";
@@ -60,10 +62,8 @@ export function PostEditor({ postId }: Props) {
   const [categoryId, setCategoryId] = useState("");
   const [status, setStatus] = useState("draft");
   const [uploadingCover, setUploadingCover] = useState(false);
-  const [uploadingArticleImage, setUploadingArticleImage] = useState(false);
+  const images = useArticleImages(contentDraft, setContentDraft);
   const [coverUploadProgress, setCoverUploadProgress] =
-    useState<UploadProgressItem | null>(null);
-  const [articleUploadProgress, setArticleUploadProgress] =
     useState<UploadProgressItem | null>(null);
 
   useEffect(() => {
@@ -134,57 +134,9 @@ export function PostEditor({ postId }: Props) {
     }
   }
 
-  async function uploadArticleImage(file: File | null) {
-    if (!file) return;
-    setUploadingArticleImage(true);
-    setArticleUploadProgress({
-      fileName: file.name,
-      progress: 0,
-      status: "uploading",
-    });
-    setError("");
-    const formData = new FormData();
-    formData.append("file", file);
-    formData.append("usage_type", "article_image");
-    try {
-      const asset = await adminUpload<MediaAsset>(
-        "/admin/uploads/image",
-        formData,
-        {
-          onProgress: (progress) =>
-            setArticleUploadProgress({
-              fileName: file.name,
-              progress,
-              status: "uploading",
-            }),
-        },
-      );
-      setArticleUploadProgress({
-        fileName: file.name,
-        progress: 100,
-        status: "success",
-      });
-      const alt = asset.original_name?.replace(/\.[^.]+$/, "") || "图片";
-      setContentDraft(
-        (value) =>
-          `${value}${value.endsWith("\n") || !value ? "" : "\n\n"}![${alt}](${asset.url})\n`,
-      );
-    } catch (err) {
-      const message = err instanceof Error ? err.message : "正文图片上传失败";
-      setError(message);
-      setArticleUploadProgress({
-        fileName: file.name,
-        progress: 100,
-        status: "error",
-        error: message,
-      });
-    } finally {
-      setUploadingArticleImage(false);
-    }
-  }
-
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (images.busy || loading) return;
     if (!contentDraft.trim()) {
       setError("Markdown 正文不能为空");
       return;
@@ -393,14 +345,27 @@ export function PostEditor({ postId }: Props) {
                     type="button"
                     variant="secondary"
                     size="sm"
+                    disabled={images.busy || loading}
                     onClick={() =>
-                      setContentDraft((value) => normalizeYuqueMarkdown(value))
+                      setContentDraft((value) =>
+                        normalizeYuqueMarkdown(articleMarkdown(value)),
+                      )
                     }
                     title="将语雀渲染页复制出来的纯文本整理为更标准的 Markdown"
                   >
                     <WandSparkles className="h-3.5 w-3.5" aria-hidden="true" />
                     整理语雀文本
                   </Button>
+                  {images.canRetry && (
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      disabled={images.busy || loading}
+                      onClick={images.retry}
+                    >
+                      <Upload /> 转存图片
+                    </Button>
+                  )}
                   <label
                     className={cn(
                       buttonVariants({ variant: "secondary", size: "sm" }),
@@ -408,15 +373,19 @@ export function PostEditor({ postId }: Props) {
                     )}
                   >
                     <Upload className="h-3.5 w-3.5" aria-hidden="true" />
-                    {uploadingArticleImage ? "上传中..." : "正文图片"}
+                    {images.busy ? "上传中..." : "正文图片"}
                     <input
                       type="file"
                       accept="image/jpeg,image/png,image/webp"
                       className="sr-only"
-                      onChange={(event) =>
-                        void uploadArticleImage(event.target.files?.[0] ?? null)
-                      }
-                      disabled={uploadingArticleImage}
+                      multiple
+                      onChange={(event) => {
+                        void images.uploadFiles(
+                          Array.from(event.target.files ?? []),
+                        );
+                        event.target.value = "";
+                      }}
+                      disabled={images.busy || loading}
                     />
                   </label>
                   <span className="text-xs font-bold text-muted-foreground">
@@ -424,7 +393,7 @@ export function PostEditor({ postId }: Props) {
                   </span>
                 </div>
               </div>
-              <UploadProgress item={articleUploadProgress} />
+              <UploadProgress item={images.progress} />
               <div
                 className={cn(
                   "grid gap-0 overflow-hidden",
@@ -434,6 +403,10 @@ export function PostEditor({ postId }: Props) {
                 {showEditor ? (
                   <Textarea
                     name="content"
+                    ref={images.textareaRef}
+                    readOnly={images.busy || loading}
+                    onPaste={images.onPaste}
+                    placeholder="编写 Markdown，可直接粘贴截图或带图片的语雀文档"
                     aria-label="Markdown 正文"
                     required
                     rows={22}
@@ -445,7 +418,7 @@ export function PostEditor({ postId }: Props) {
                 {showPreview ? (
                   <div className="markdown-editor-preview min-h-[32rem] overflow-auto border-t border-border bg-card px-5 py-4 lg:border-l lg:border-t-0">
                     {contentDraft.trim() ? (
-                      <MarkdownView content={contentDraft} />
+                      <MarkdownView content={articleMarkdown(contentDraft)} />
                     ) : (
                       <p className="text-sm font-bold text-muted-foreground">
                         Markdown 预览会显示在这里
@@ -457,7 +430,7 @@ export function PostEditor({ postId }: Props) {
             </div>
           </div>
           <div className="flex flex-wrap gap-3">
-            <Button type="submit" disabled={loading}>
+            <Button type="submit" disabled={loading || images.busy}>
               <Save className="h-4 w-4" aria-hidden="true" />
               保存
             </Button>

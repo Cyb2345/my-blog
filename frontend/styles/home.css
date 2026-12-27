@@ -1,7 +1,9 @@
-/* Reserve only the fixed header and the space the introduction needs. */
 .journal-hero {
   position: relative;
   isolation: isolate;
+  display: flex;
+  align-items: center;
+  min-height: var(--journal-hero-height);
   padding: calc(var(--journal-header) + var(--space-8)) 0 var(--space-8);
   color: var(--color-on-image);
   background: var(--journal-ink);
@@ -9,7 +11,7 @@
 
 .journal-scene {
   z-index: -2;
-  object-position: 62% 54%;
+  object-position: 65% 50%;
 }
 
 .journal-hero::before {
@@ -402,6 +404,7 @@
 
 @media (max-width: 47.99rem) {
   .journal-hero {
+    min-height: var(--journal-hero-height-mobile);
     padding-block: calc(var(--journal-header) + var(--space-4)) var(--space-6);
   }
 

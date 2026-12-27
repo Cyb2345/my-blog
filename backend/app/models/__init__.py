@@ -4,6 +4,7 @@ from app.models.admin_system import (
     FileStorageConfig,
     OperationLog,
     SystemParam,
+    YuqueConnection,
 )
 from app.models.category import Category
 from app.models.comment import Comment
@@ -29,5 +30,6 @@ __all__ = [
     "SystemParam",
     "Tag",
     "User",
+    "YuqueConnection",
     "post_tags",
 ]
