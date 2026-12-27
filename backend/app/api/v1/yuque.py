@@ -2,7 +2,7 @@ import re
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Path, Query, Response
-from pydantic import BaseModel, SecretStr
+from pydantic import BaseModel, Field, SecretStr
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -28,6 +28,16 @@ Database = Annotated[Session, Depends(get_db)]
 class ConnectionInput(BaseModel):
     namespace: str
     token: SecretStr
+
+
+class BrowserStatusInput(BaseModel):
+    slugs: list[Annotated[str, Field(pattern=r"^yuque-web-[0-9a-f]{64}$")]] = Field(max_length=500)
+
+
+@router.post("/browser/status")
+def browser_status(payload: BrowserStatusInput, current_user: Admin, db: Database):
+    """Check browser imports without receiving the Yuque URLs, titles or article bodies."""
+    return ok(list(db.scalars(select(Post.slug).where(Post.slug.in_(payload.slugs)))))
 
 
 def _token(connection: YuqueConnection) -> str:

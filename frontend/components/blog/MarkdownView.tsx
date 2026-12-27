@@ -3,7 +3,7 @@
 import hljs from "highlight.js";
 import { Check, Copy } from "lucide-react";
 import { createElement, isValidElement, type ReactNode, useState } from "react";
-import ReactMarkdown from "react-markdown";
+import ReactMarkdown, { defaultUrlTransform } from "react-markdown";
 import type { Components } from "react-markdown";
 import remarkBreaks from "remark-breaks";
 import remarkGfm from "remark-gfm";
@@ -126,11 +126,29 @@ function createHeading(level: 1 | 2 | 3 | 4 | 5 | 6) {
   };
 }
 
-export function MarkdownView({ content }: { content: string }) {
+export function MarkdownView({
+  content,
+  previewImages = false,
+}: {
+  content: string;
+  previewImages?: boolean;
+}) {
   return (
     <div className="reading">
       <ReactMarkdown
         remarkPlugins={[remarkGfm, remarkBreaks]}
+        urlTransform={
+          previewImages
+            ? (url, key, node) =>
+                key === "src" &&
+                node.tagName === "img" &&
+                /^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+=*$/.test(
+                  url,
+                )
+                  ? url
+                  : defaultUrlTransform(url)
+            : defaultUrlTransform
+        }
         components={
           {
             h1: createHeading(1),

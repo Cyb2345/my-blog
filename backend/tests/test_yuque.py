@@ -3,6 +3,7 @@ from io import BytesIO
 from unittest.mock import patch
 
 from fastapi import HTTPException
+from pydantic import ValidationError
 from PIL import Image
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session
@@ -19,6 +20,21 @@ from app.services.image_service import process_upload_image
 
 
 class YuqueTests(unittest.TestCase):
+    def test_browser_status_checks_only_import_identifiers(self):
+        slug = "yuque-web-" + "1" * 64
+        missing = "yuque-web-" + "2" * 64
+        engine = create_engine("sqlite://")
+        Base.metadata.create_all(engine)
+        with Session(engine) as db:
+            user = User(id=1, username="editor", password_hash="unused")
+            db.add_all([user, Post(title="Existing", slug=slug, content="old", status="draft")])
+            db.commit()
+            payload = routes.BrowserStatusInput(slugs=[missing, slug, slug])
+            self.assertEqual(routes.browser_status(payload, user, db)["data"], [slug])
+        for invalid in [["other-post"], ["yuque-web-123"], [slug] * 501]:
+            with self.assertRaises(ValidationError):
+                routes.BrowserStatusInput(slugs=invalid)
+
     def test_reject_non_yuque_targets_before_network(self):
         with patch.object(yuque, "HTTPSConnection") as client:
             for url in (

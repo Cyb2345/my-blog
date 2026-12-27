@@ -19,6 +19,7 @@ frontend/.next/
 frontend/out/
 frontend/.vercel/
 frontend/tsconfig.tsbuildinfo
+frontend/public/downloads/yuque-import.zip
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*

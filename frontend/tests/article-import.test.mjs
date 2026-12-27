@@ -277,6 +277,17 @@ test("Yuque list, preview and draft creation are three separate explicit steps",
     }),
   );
   await click("语雀导入");
+  assert.deepEqual(calls, []);
+  assert.ok(
+    document.querySelector('a[download][href="/downloads/yuque-import.zip"]'),
+  );
+  await act(async () => {
+    document
+      .querySelectorAll('[role="tab"]')[1]
+      .dispatchEvent(
+        new window.MouseEvent("mousedown", { bubbles: true, button: 0 }),
+      );
+  });
   assert.deepEqual(calls, ["/admin/yuque/docs?offset=0"]);
   await click("测试标题");
   assert.deepEqual(calls, [
@@ -293,4 +304,88 @@ test("Yuque list, preview and draft creation are three separate explicit steps",
     slug: "yuque-27",
   });
   assert.match(notice, /已导入草稿/);
+});
+
+test("browser mode keeps titles local, requires preview and confirmation, checks for duplicates", async (t) => {
+  modules.set("@/components/blog/MarkdownView", {
+    MarkdownView: ({ content }) => h("p", {}, content),
+  });
+  const { YuqueImport } = load("@/components/admin/YuqueImport");
+  const calls = [];
+  const key = "yuque-web-" + "a".repeat(64);
+  const original = window.postMessage;
+  const items = [{ title: "目录标题", key }];
+  let saved;
+  window.postMessage = (data, origin) => {
+    if (data.channel !== "console-garden:yuque:1") return;
+    assert.equal(origin, window.location.origin);
+    calls.push(data.action);
+    if (data.action === "preview") assert.equal(data.key, key);
+    const reply = (sourceOrigin, result) =>
+      window.dispatchEvent(
+        new window.MessageEvent("message", {
+          source: window,
+          origin: sourceOrigin,
+          data: {
+            channel: data.channel,
+            type: "response",
+            id: data.id,
+            result,
+          },
+        }),
+      );
+    reply("https://wrong.test", { error: "wrong origin" });
+    reply(
+      origin,
+      data.action === "preview"
+        ? { html: `<h2>正文</h2><img alt="截图" src="${cdn}">` }
+        : { items },
+    );
+  };
+  t.after(() => {
+    window.postMessage = original;
+  });
+  auth.adminRequest = async (path, options) => {
+    calls.push(path);
+    const payload = JSON.parse(options.body);
+    if (path === "/admin/yuque/browser/status") {
+      assert.deepEqual(payload, { slugs: [key] });
+      return saved ? [key] : [];
+    }
+    if (path === "/admin/uploads/yuque") {
+      assert.equal(payload.url, cdn);
+      return { url: "/uploads/saved.webp" };
+    }
+    assert.equal(path, "/admin/posts");
+    saved = payload;
+  };
+  render(t, h(YuqueImport, { onImported: () => {} }));
+  const click = (text) =>
+    act(async () => {
+      Array.from(document.querySelectorAll("button"))
+        .find((b) => b.textContent === text)
+        .click();
+    });
+  await click("语雀导入");
+  assert.deepEqual(calls, ["list", "/admin/yuque/browser/status"]);
+  assert.ok(!document.body.textContent.includes("正文"));
+  await click("目录标题");
+  assert.equal(calls.at(-1), "preview");
+  assert.ok(document.body.textContent.includes("## 正文"));
+  assert.equal(saved, undefined);
+  await click("导入为草稿");
+  assert.deepEqual(calls.slice(-2), ["/admin/uploads/yuque", "/admin/posts"]);
+  assert.deepEqual(saved, {
+    slug: key,
+    title: "目录标题",
+    content: "## 正文\n\n![截图](/uploads/saved.webp)",
+    status: "draft",
+  });
+  await click("语雀导入");
+  await click("目录标题已导入");
+  assert.ok(
+    Array.from(document.querySelectorAll("button")).some(
+      (b) => b.textContent === "已导入" && b.disabled,
+    ),
+  );
 });

@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <title>语雀导入</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        font:
+          14px/1.6 system-ui,
+          sans-serif;
+      }
+      body {
+        width: 288px;
+        margin: 18px;
+        overflow-wrap: anywhere;
+      }
+      h1 {
+        font-size: 16px;
+        margin: 0;
+      }
+      p {
+        margin: 8px 0;
+      }
+      small {
+        display: block;
+        margin-top: 12px;
+        color: GrayText;
+      }
+      button {
+        width: 100%;
+        font: inherit;
+        padding: 6px;
+        margin-top: 8px;
+        cursor: pointer;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>语雀导入</h1>
+    <p id="site"></p>
+    <p id="status" role="status">正在检查当前页面…</p>
+    <div id="actions"></div>
+    <small
+      >标题暂存在本次浏览器会话。只有在后台点击标题时才读取正文，保存草稿前可先检查内容。</small
+    >
+    <script src="common.js"></script>
+    <script src="popup.js"></script>
+  </body>
+</html>

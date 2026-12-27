@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "Console Garden · 语雀导入",
+  "description": "从语雀阅读页同步标题到你连接的博客后台。点击标题时预览，确认后保存草稿。",
+  "version": "1.0.0",
+  "minimum_chrome_version": "106",
+  "permissions": ["activeTab", "scripting", "storage"],
+  "host_permissions": ["https://www.yuque.com/*", "https://yuque.com/*"],
+  "action": { "default_title": "语雀导入", "default_popup": "popup.html" },
+  "background": { "service_worker": "worker.js" }
+}
